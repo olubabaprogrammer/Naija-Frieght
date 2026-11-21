@@ -1,6 +1,6 @@
 // Shared constants for the app: the 36 Nigerian states plus the Federal Capital Territory.
 
-export const NIGERIAN_STATES: string[] = [
+export const NIGERIAN_STATES = [
   'Abia',
   'Adamawa',
   'Akwa Ibom',
@@ -38,4 +38,7 @@ export const NIGERIAN_STATES: string[] = [
   'Taraba',
   'Yobe',
   'Zamfara',
-]
+] as const
+
+// The name of a state, as a type the code can check against.
+export type NigerianState = (typeof NIGERIAN_STATES)[number]

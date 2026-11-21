@@ -1,80 +1,157 @@
-// Farmer dashboard: post loads and follow them.
+// Farmer overview: the welcome, the stat cards, what needs action and the latest activity.
 
-import { LogoutButton } from '@/app/components/logout-button'
+import Link from 'next/link'
+import { MyProfile } from '@/app/components/my-profile'
+import { OfferActions } from '@/app/marketplace/offer-actions'
 import { requireProfile } from '@/lib/dashboard'
-import { formatDate, formatNumber } from '@/lib/format'
-import { getFarmerLoads } from '@/lib/queries/loads'
-import { getLoadTypes } from '@/lib/queries/load-types'
-import { CancelLoadButton } from './cancel-load-button'
-import { LoadForm } from './load-form'
+import { summarizeFarmerDashboard } from '@/lib/farmer/summary'
+import { formatDateTime } from '@/lib/format'
+import { displayName } from '@/lib/profile/display-name'
+import { getFarmerSummaryData } from '@/lib/queries/farmer-summary'
+import { PayNowButton } from './pay-now-button'
 
 export const dynamic = 'force-dynamic'
 
-export default async function FarmerDashboard() {
-  const { profile } = await requireProfile('farmer')
-
-  const [loadTypesResult, loadsResult] = await Promise.all([
-    getLoadTypes(),
-    getFarmerLoads(profile.id),
-  ])
-
-  const loadTypes = loadTypesResult.data
-  const loads = loadsResult.data
-  const errors = [loadTypesResult.error, loadsResult.error].filter(
-    (error): error is string => Boolean(error),
-  )
+export default async function FarmerOverviewPage() {
+  const { user, profile } = await requireProfile('farmer')
+  const { data, error } = await getFarmerSummaryData(profile.id)
+  const summary = summarizeFarmerDashboard(data)
+  const name = displayName(profile.full_name, user.email, profile.role)
 
   return (
-    <main className="page">
-      <header className="page-header">
+    <>
+      {error ? <div className="alert alert--error">{error}</div> : null}
+
+      <section className="section dashboard-welcome">
         <div>
-          <h1>Welcome, {profile.full_name ?? 'farmer'}</h1>
+          <h2 className="dashboard-welcome__title">Welcome, {name}</h2>
           <p className="subtitle">
             Role: <span className="badge">Farmer</span>
           </p>
         </div>
-        <LogoutButton />
-      </header>
 
-      {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
-      ) : null}
+        <Link className="button" href="/farmer/loads/new">
+          Post a load
+        </Link>
+      </section>
 
       <section className="section">
-        <h2>Post a load</h2>
+        <h2>At a glance</h2>
 
-        <LoadForm loadTypes={loadTypes} />
+        <div className="stat-grid">
+          <div className="stat-card">
+            <p className="stat-card__label">Open loads</p>
+            <p className="stat-card__value">{summary.openLoads}</p>
+            <p className="stat-card__meta">Waiting for a truck</p>
+          </div>
 
-        {loads.length === 0 ? (
-          <p className="empty">Your loads will appear here.</p>
+          <div className="stat-card">
+            <p className="stat-card__label">Pending requests</p>
+            <p className="stat-card__value">{summary.pendingRequests}</p>
+            <p className="stat-card__meta">Waiting for an answer</p>
+          </div>
+
+          <div className="stat-card">
+            <p className="stat-card__label">Shipments in progress</p>
+            <p className="stat-card__value">{summary.inProgress}</p>
+            <p className="stat-card__meta">On the road now</p>
+          </div>
+
+          <div className="stat-card">
+            <p className="stat-card__label">Delivered</p>
+            <p className="stat-card__value">{summary.delivered}</p>
+            <p className="stat-card__meta">Completed shipments</p>
+          </div>
+
+          <div className="stat-card">
+            <p className="stat-card__label">Money held in escrow</p>
+            <p className="stat-card__value">{summary.escrowLabel}</p>
+            <p className="stat-card__meta">Released on delivery</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <h2>Action needed</h2>
+
+        {summary.actionNeeded.length === 0 ? (
+          <div className="dashboard-empty">
+            <p className="empty">
+              Nothing is waiting for you right now. Accepted requests that need
+              a payment and loads that have arrived will appear here.
+            </p>
+            <Link className="button button--secondary" href="/farmer/loads">
+              View my loads
+            </Link>
+          </div>
         ) : (
           <ul className="list">
-            {loads.map((load) => (
-              <li className="card-row" key={load.id}>
+            {summary.actionNeeded.map((item) => (
+              <li className="card-row" key={`${item.kind}-${item.matchId}`}>
                 <div>
-                  <strong>
-                    {load.load_type_name || 'Load'}: {load.origin} to {load.destination}
-                  </strong>
-                  <p className="meta">
-                    {formatNumber(load.weight_kg)} kg
-                    {load.deadline ? ` · deadline ${formatDate(load.deadline)}` : ''}
-                  </p>
-                  {load.description ? (
-                    <p className="meta">{load.description}</p>
+                  <strong>{item.title}</strong>
+                  <p className="meta">{item.detail}</p>
+                  {item.amountLabel ? (
+                    <p className="meta">{item.amountLabel}</p>
                   ) : null}
-                  <span className={`badge badge--${load.status}`}>{load.status}</span>
                 </div>
 
-                {load.status === 'cancelled' ? null : (
-                  <div className="row-actions">
-                    <CancelLoadButton loadId={load.id} />
-                  </div>
-                )}
+                <div className="row-actions">
+                  {item.kind === 'offer' ? (
+                    <OfferActions matchId={item.matchId} />
+                  ) : item.kind === 'payment' ? (
+                    <PayNowButton matchId={item.matchId} />
+                  ) : (
+                    <Link
+                      className="button button--small"
+                      href={`/shipments/${item.matchId}`}
+                    >
+                      Confirm delivery
+                    </Link>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
         )}
       </section>
-    </main>
+
+      <MyProfile
+        profile={profile}
+        email={user.email}
+        title="My profile"
+        description="This is how truck owners see you when you ask them to carry a load."
+      />
+
+      <section className="section">
+        <h2>Recent activity</h2>
+
+        {summary.activity.length === 0 ? (
+          <div className="dashboard-empty">
+            <p className="empty">
+              No activity yet. Post a load and ask a truck owner to carry it to
+              start the story.
+            </p>
+            <Link className="button" href="/farmer/loads/new">
+              Post a load
+            </Link>
+          </div>
+        ) : (
+          <ul className="activity-list">
+            {summary.activity.map((item) => (
+              <li className="activity-item" key={item.id}>
+                <div>
+                  <p className="activity-item__label">{item.label}</p>
+                  <p className="meta">{item.detail}</p>
+                </div>
+                <time className="activity-item__time" dateTime={item.at}>
+                  {formatDateTime(item.at)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   )
 }

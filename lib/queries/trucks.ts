@@ -8,6 +8,9 @@ export type Truck = {
   id: string
   plate_number: string
   capacity_kg: number
+  vehicle_type: string | null
+  make_model: string | null
+  year: number | null
   load_type_ids: string[]
   load_type_names: string[]
 }
@@ -18,15 +21,24 @@ export type Trip = {
   plate_number: string
   origin: string
   destination: string
+  via_states: string[]
   departs_at: string
   remaining_capacity_kg: number
   status: string
+  // The price of the whole route with a full truck, or null when the trip has
+  // no such price.
+  full_truck_price: number | null
+  // How much the truck can carry, in kg.
+  capacity_kg: number
 }
 
 type TruckRow = {
   id: string
   plate_number: string
   capacity_kg: number
+  vehicle_type: string | null
+  make_model: string | null
+  year: number | null
   truck_load_types: { load_type_id: string; load_type: unknown }[] | null
 }
 
@@ -35,9 +47,11 @@ type TripRow = {
   truck_id: string
   origin: string
   destination: string
+  via_states: string[] | null
   departs_at: string
   remaining_capacity_kg: number
   status: string
+  full_truck_price: number | null
   trucks: unknown
 }
 
@@ -49,7 +63,7 @@ export async function getOwnerTrucks(ownerId: string): Promise<{
   const { data, error } = await supabase
     .from('trucks')
     .select(
-      'id, plate_number, capacity_kg, truck_load_types(load_type_id, load_type:load_types(id, name))',
+      'id, plate_number, capacity_kg, vehicle_type, make_model, year, truck_load_types(load_type_id, load_type:load_types(id, name))',
     )
     .eq('owner_id', ownerId)
     .order('plate_number')
@@ -71,6 +85,9 @@ export async function getOwnerTrucks(ownerId: string): Promise<{
       id: row.id,
       plate_number: row.plate_number,
       capacity_kg: row.capacity_kg,
+      vehicle_type: row.vehicle_type ?? null,
+      make_model: row.make_model ?? null,
+      year: row.year === null || row.year === undefined ? null : Number(row.year),
       load_type_ids: links.map((link) => link.load_type_id),
       load_type_names: links
         .map((link) => oneOf<{ name: string }>(link.load_type)?.name)
@@ -89,7 +106,7 @@ export async function getOwnerTrips(ownerId: string): Promise<{
   const { data, error } = await supabase
     .from('trips')
     .select(
-      'id, truck_id, origin, destination, departs_at, remaining_capacity_kg, status, trucks!inner(plate_number)',
+      'id, truck_id, origin, destination, via_states, departs_at, remaining_capacity_kg, status, full_truck_price, trucks!inner(plate_number, capacity_kg)',
     )
     .eq('trucks.owner_id', ownerId)
     .order('departs_at', { ascending: false })
@@ -110,9 +127,17 @@ export async function getOwnerTrips(ownerId: string): Promise<{
     plate_number: oneOf<{ plate_number: string }>(row.trucks)?.plate_number ?? '',
     origin: row.origin,
     destination: row.destination,
+    via_states: row.via_states ?? [],
     departs_at: row.departs_at,
     remaining_capacity_kg: row.remaining_capacity_kg,
     status: row.status,
+    full_truck_price:
+      row.full_truck_price === null || row.full_truck_price === undefined
+        ? null
+        : Number(row.full_truck_price),
+    capacity_kg: Number(
+      oneOf<{ capacity_kg: number }>(row.trucks)?.capacity_kg ?? 0,
+    ),
   }))
 
   return { data: trips, error: null }

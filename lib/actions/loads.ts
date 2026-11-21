@@ -94,6 +94,7 @@ export async function postLoad(
   }
 
   revalidatePath('/farmer')
+  revalidatePath('/farmer/loads')
 
   return {
     error: null,
@@ -147,6 +148,8 @@ export async function cancelLoad(
   }
 
   revalidatePath('/farmer')
+  revalidatePath('/farmer/loads')
+  revalidatePath(`/farmer/loads/${loadId}`)
 
   return { error: null, message: 'Load cancelled.' }
 }

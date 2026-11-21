@@ -1,6 +1,6 @@
 // Shared helpers for the freight server actions: input validation and database error messages.
 
-import { NIGERIAN_STATES } from '@/lib/constants'
+import { NIGERIAN_STATES, type NigerianState } from '@/lib/constants'
 
 export function parsePositiveNumber(raw: string): number | null {
   const trimmed = raw.trim()
@@ -13,7 +13,7 @@ export function parsePositiveNumber(raw: string): number | null {
 }
 
 export function isNigerianState(value: string): boolean {
-  return NIGERIAN_STATES.includes(value)
+  return NIGERIAN_STATES.includes(value as NigerianState)
 }
 
 export function parseDateTimeInput(raw: string): Date | null {

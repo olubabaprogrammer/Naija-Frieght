@@ -1,74 +1,151 @@
-// Truck owner dashboard: manage the fleet, post trips and follow them.
+// Truck owner overview: the welcome, the stat cards, what needs action and the latest activity.
 
-import { LogoutButton } from '@/app/components/logout-button'
+import Link from 'next/link'
+import { MyProfile } from '@/app/components/my-profile'
 import { requireProfile } from '@/lib/dashboard'
-import { formatDateTime, formatNumber } from '@/lib/format'
-import { getLoadTypes } from '@/lib/queries/load-types'
-import { getOwnerTrucks, getOwnerTrips } from '@/lib/queries/trucks'
-import { CancelTripButton } from './cancel-trip-button'
-import { DeleteTruckButton } from './delete-truck-button'
-import { TripForm } from './trip-form'
-import { TruckForm } from './truck-form'
+import { formatDateTime } from '@/lib/format'
+import { getTruckOwnerSummaryData } from '@/lib/queries/truck-owner-summary'
+import { quoteForLoad } from '@/lib/pricing/quote'
+import type { Quote } from '@/lib/pricing/share'
+import { displayName } from '@/lib/profile/display-name'
+import { summarizeTruckOwnerDashboard } from '@/lib/truck-owner/summary'
+import { RequestActions } from './request-actions'
 
 export const dynamic = 'force-dynamic'
 
-export default async function TruckOwnerDashboard() {
-  const { profile } = await requireProfile('truck_owner')
+export default async function TruckOwnerOverviewPage() {
+  const { user, profile } = await requireProfile('truck_owner')
+  const { data, error } = await getTruckOwnerSummaryData(profile.id)
+  const summary = summarizeTruckOwnerDashboard(data)
+  const name = displayName(profile.full_name, user.email, profile.role)
 
-  const [loadTypesResult, trucksResult, tripsResult] = await Promise.all([
-    getLoadTypes(),
-    getOwnerTrucks(profile.id),
-    getOwnerTrips(profile.id),
-  ])
+  // A pending request on a trip with a full-truck price shows the system
+  // quote: the price is worked out, not typed, when it is accepted.
+  const quoteByMatch = new Map<string, Quote | null>()
 
-  const loadTypes = loadTypesResult.data
-  const trucks = trucksResult.data
-  const trips = tripsResult.data
-  const errors = [
-    loadTypesResult.error,
-    trucksResult.error,
-    tripsResult.error,
-  ].filter((error): error is string => Boolean(error))
+  for (const match of data.matches) {
+    const quote = quoteForLoad(
+      {
+        weight_kg: match.weight_kg,
+        origin: match.load_origin,
+        destination: match.load_destination,
+      },
+      {
+        origin: match.trip_origin,
+        destination: match.trip_destination,
+        via_states: match.trip_via_states,
+        full_truck_price: match.trip_full_truck_price,
+        truck_capacity_kg: match.trip_truck_capacity_kg,
+      },
+    )
+
+    quoteByMatch.set(match.id, quote ? quote.quote : null)
+  }
 
   return (
-    <main className="page">
-      <header className="page-header">
+    <>
+      {error ? <div className="alert alert--error">{error}</div> : null}
+
+      <section className="section dashboard-welcome">
         <div>
-          <h1>Welcome, {profile.full_name ?? 'truck owner'}</h1>
+          <h2 className="dashboard-welcome__title">Welcome, {name}</h2>
           <p className="subtitle">
             Role: <span className="badge">Truck owner</span>
           </p>
         </div>
-        <LogoutButton />
-      </header>
 
-      {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
-      ) : null}
+        <Link className="button" href="/truck-owner/trips/new">
+          Post a trip
+        </Link>
+      </section>
 
       <section className="section">
-        <h2>My trucks</h2>
+        <h2>At a glance</h2>
 
-        <TruckForm loadTypes={loadTypes} />
+        <div className="stat-grid">
+          <div className="stat-card">
+            <p className="stat-card__label">Trucks</p>
+            <p className="stat-card__value">{summary.trucks}</p>
+            <p className="stat-card__meta">In your fleet</p>
+          </div>
 
-        {trucks.length === 0 ? (
-          <p className="empty">No trucks yet. Add your first truck above.</p>
+          <div className="stat-card">
+            <p className="stat-card__label">Open trips</p>
+            <p className="stat-card__value">{summary.openTrips}</p>
+            <p className="stat-card__meta">Waiting for loads</p>
+          </div>
+
+          <div className="stat-card">
+            <p className="stat-card__label">Pending requests</p>
+            <p className="stat-card__value">{summary.pendingRequests}</p>
+            <p className="stat-card__meta">Waiting for your answer</p>
+          </div>
+
+          <div className="stat-card">
+            <p className="stat-card__label">Shipments in progress</p>
+            <p className="stat-card__value">{summary.inProgress}</p>
+            <p className="stat-card__meta">On the road now</p>
+          </div>
+
+          <div className="stat-card">
+            <p className="stat-card__label">Delivered</p>
+            <p className="stat-card__value">{summary.delivered}</p>
+            <p className="stat-card__meta">Completed shipments</p>
+          </div>
+
+          <div className="stat-card">
+            <p className="stat-card__label">Money secured</p>
+            <p className="stat-card__value">{summary.securedLabel}</p>
+            <p className="stat-card__meta">Paid and held until delivery</p>
+          </div>
+
+          <div className="stat-card">
+            <p className="stat-card__label">Money released</p>
+            <p className="stat-card__value">{summary.releasedLabel}</p>
+            <p className="stat-card__meta">Released to you</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <h2>Action needed</h2>
+
+        {summary.actionNeeded.length === 0 ? (
+          <div className="dashboard-empty">
+            <p className="empty">
+              Nothing is waiting for you right now. New requests and paid
+              shipments that need the next stage will appear here.
+            </p>
+            <Link className="button button--secondary" href="/truck-owner/trips">
+              View my trips
+            </Link>
+          </div>
         ) : (
           <ul className="list">
-            {trucks.map((truck) => (
-              <li className="card-row" key={truck.id}>
+            {summary.actionNeeded.map((item) => (
+              <li className="card-row" key={`${item.kind}-${item.matchId}`}>
                 <div>
-                  <strong>{truck.plate_number}</strong>
-                  <p className="meta">
-                    {formatNumber(truck.capacity_kg)} kg capacity
-                    {truck.load_type_names.length > 0
-                      ? ` · carries ${truck.load_type_names.join(', ')}`
-                      : ' · no load types set'}
-                  </p>
+                  <strong>{item.title}</strong>
+                  <p className="meta">{item.detail}</p>
+                  {item.amountLabel ? (
+                    <p className="meta">{item.amountLabel}</p>
+                  ) : null}
                 </div>
 
                 <div className="row-actions">
-                  <DeleteTruckButton truckId={truck.id} />
+                  {item.kind === 'request' ? (
+                    <RequestActions
+                      matchId={item.matchId}
+                      quote={quoteByMatch.get(item.matchId) ?? null}
+                    />
+                  ) : (
+                    <Link
+                      className="button button--small"
+                      href={`/shipments/${item.matchId}`}
+                    >
+                      Update shipment
+                    </Link>
+                  )}
                 </div>
               </li>
             ))}
@@ -77,37 +154,42 @@ export default async function TruckOwnerDashboard() {
       </section>
 
       <section className="section">
-        <h2>Post a trip</h2>
+        <h2>Recent activity</h2>
 
-        <TripForm trucks={trucks} />
-
-        {trips.length === 0 ? (
-          <p className="empty">No trips posted yet.</p>
+        {summary.activity.length === 0 ? (
+          <div className="dashboard-empty">
+            <p className="empty">
+              No activity yet. Post a trip so farmers can ask your truck to
+              carry their loads.
+            </p>
+            <Link className="button" href="/truck-owner/trips/new">
+              Post a trip
+            </Link>
+          </div>
         ) : (
-          <ul className="list">
-            {trips.map((trip) => (
-              <li className="card-row" key={trip.id}>
+          <ul className="activity-list">
+            {summary.activity.map((item) => (
+              <li className="activity-item" key={item.id}>
                 <div>
-                  <strong>
-                    {trip.origin} to {trip.destination}
-                  </strong>
-                  <p className="meta">
-                    {trip.plate_number} · departs {formatDateTime(trip.departs_at)} ·{' '}
-                    {formatNumber(trip.remaining_capacity_kg)} kg remaining
-                  </p>
-                  <span className={`badge badge--${trip.status}`}>{trip.status}</span>
+                  <p className="activity-item__label">{item.label}</p>
+                  <p className="meta">{item.detail}</p>
                 </div>
-
-                {trip.status === 'cancelled' ? null : (
-                  <div className="row-actions">
-                    <CancelTripButton tripId={trip.id} />
-                  </div>
-                )}
+                <time className="activity-item__time" dateTime={item.at}>
+                  {formatDateTime(item.at)}
+                </time>
               </li>
             ))}
           </ul>
         )}
       </section>
-    </main>
+
+      <MyProfile
+        profile={profile}
+        email={user.email}
+        title="My driver profile"
+        description="This is what a farmer sees before booking your truck, so they know who is driving and how to call you."
+        truckPlate={data.trucks[0]?.plate_number ?? null}
+      />
+    </>
   )
 }

@@ -28,6 +28,53 @@ type LoadRow = {
   load_types: unknown
 }
 
+// Reads one of the signed-in farmer's loads by id.
+export async function getFarmerLoad(
+  farmerId: string,
+  loadId: string,
+): Promise<{ data: Load | null; error: string | null }> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('loads')
+    .select(
+      'id, load_type_id, description, weight_kg, origin, destination, deadline, status, load_types(name)',
+    )
+    .eq('id', loadId)
+    .eq('farmer_id', farmerId)
+    .maybeSingle()
+
+  if (error) {
+    return {
+      data: null,
+      error: databaseErrorMessage(error, {
+        table: 'loads',
+        action: 'read',
+      }),
+    }
+  }
+
+  if (!data) {
+    return { data: null, error: null }
+  }
+
+  const row = data as unknown as LoadRow
+
+  return {
+    data: {
+      id: row.id,
+      load_type_id: row.load_type_id,
+      load_type_name: oneOf<{ name: string }>(row.load_types)?.name ?? '',
+      description: row.description,
+      weight_kg: row.weight_kg,
+      origin: row.origin,
+      destination: row.destination,
+      deadline: row.deadline,
+      status: row.status,
+    },
+    error: null,
+  }
+}
+
 export async function getFarmerLoads(farmerId: string): Promise<{
   data: Load[]
   error: string | null

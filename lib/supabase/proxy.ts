@@ -5,6 +5,12 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
 
+// The cookies @supabase/ssr writes for the session (including its chunked
+// variants). Only the names are used; the values are never read or logged.
+function isSupabaseAuthCookie(name: string) {
+  return name.startsWith('sb-') && name.includes('-auth-token')
+}
+
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request })
 
@@ -34,6 +40,17 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+
+  // A session cookie that cannot be refreshed is treated as logged out, and
+  // removed from the browser so the next request does not try to refresh it
+  // again.
+  if (!user) {
+    request.cookies.getAll().forEach(({ name }) => {
+      if (isSupabaseAuthCookie(name)) {
+        response.cookies.delete(name)
+      }
+    })
+  }
 
   return { supabase, user, response }
 }

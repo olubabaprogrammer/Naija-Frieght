@@ -1,0 +1,45 @@
+# Continuous integration for the Naija Freight app.
+# Every push and pull request is type checked, tested and built.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  build:
+    name: Type check, test and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          # Placeholder values only: the build never talks to Supabase or
+          # Paystack, it only checks that the app compiles.
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          SUPABASE_SERVICE_ROLE_KEY: placeholder-service-role-key
+          PAYSTACK_SECRET_KEY: placeholder-paystack-secret-key
+          DEMO_PASSWORD: placeholder-demo-password

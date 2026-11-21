@@ -9,6 +9,10 @@ export type Profile = {
   full_name: string | null
   phone: string | null
   role: 'farmer' | 'truck_owner'
+  avatar_path?: string | null
+  bio?: string | null
+  business_name?: string | null
+  home_state?: string | null
 }
 
 export async function requireProfile(expectedRole?: 'farmer' | 'truck_owner') {

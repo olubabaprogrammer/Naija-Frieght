@@ -1,0 +1,73 @@
+// Client button the farmer presses to confirm the delivery and release the payment.
+
+'use client'
+
+import { useActionState, useState } from 'react'
+import type { ActionState } from '@/lib/auth/types'
+import { confirmDelivery } from '@/lib/actions/shipments'
+import { formatNaira } from '@/lib/format'
+
+const initialState: ActionState = { error: null }
+
+export function ConfirmDeliveryButton({
+  matchId,
+  amount,
+}: {
+  matchId: string
+  amount: number | null
+}) {
+  const [state, formAction, pending] = useActionState(
+    confirmDelivery,
+    initialState,
+  )
+  const [asking, setAsking] = useState(false)
+
+  if (!asking) {
+    return (
+      <div className="shipment-action">
+        <button
+          className="button"
+          type="button"
+          onClick={() => setAsking(true)}
+        >
+          Confirm delivery and release payment
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <form action={formAction} className="shipment-action">
+      <input type="hidden" name="match_id" value={matchId} />
+
+      <p className="meta">
+        {amount
+          ? `This releases ${formatNaira(amount)} to the truck owner.`
+          : 'This releases the payment to the truck owner.'}{' '}
+        It cannot be undone.
+      </p>
+
+      <div className="row-form">
+        <button
+          className="button"
+          type="submit"
+          disabled={pending}
+        >
+          {pending ? 'Releasing...' : 'Yes, the load arrived'}
+        </button>
+
+        <button
+          className="button button--secondary"
+          type="button"
+          onClick={() => setAsking(false)}
+          disabled={pending}
+        >
+          Not yet
+        </button>
+      </div>
+
+      {state.error ? <p className="form-error">{state.error}</p> : null}
+      {state.message ? <p className="form-success">{state.message}</p> : null}
+    </form>
+  )
+}

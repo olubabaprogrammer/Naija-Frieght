@@ -1,15 +1,40 @@
-// Server actions for truck owners: adding a truck with its load types and deleting a truck.
+// Server actions for truck owners: adding a truck, saving the details of one
+// truck through the database function and deleting a truck.
 
 'use server'
 
 import { revalidatePath } from 'next/cache'
 import type { ActionState } from '@/lib/auth/types'
-import {
-  databaseErrorMessage,
-  parsePositiveNumber,
-} from '@/lib/actions/helpers'
+import { databaseErrorMessage } from '@/lib/actions/helpers'
 import { requireProfile } from '@/lib/dashboard'
 import { createClient } from '@/lib/supabase/server'
+import { validateTruck } from '@/lib/trucks/validate'
+
+function readTruckInput(formData: FormData) {
+  return {
+    plate_number: String(formData.get('plate_number') ?? ''),
+    capacity_kg: String(formData.get('capacity_kg') ?? ''),
+    vehicle_type: String(formData.get('vehicle_type') ?? ''),
+    make_model: String(formData.get('make_model') ?? ''),
+    year: String(formData.get('year') ?? ''),
+    load_type_ids: formData
+      .getAll('load_type_ids')
+      .map((value) => String(value).trim())
+      .filter(Boolean),
+  }
+}
+
+async function knownLoadTypesExist(loadTypeIds: string[]): Promise<boolean> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('load_types')
+    .select('id')
+    .in('id', loadTypeIds)
+
+  if (error) return false
+
+  return (data ?? []).length === loadTypeIds.length
+}
 
 export async function addTruck(
   _prev: ActionState,
@@ -18,44 +43,18 @@ export async function addTruck(
   const { user } = await requireProfile('truck_owner')
   const supabase = await createClient()
 
-  const plateNumber = String(formData.get('plate_number') ?? '').trim().toUpperCase()
-  const capacity = parsePositiveNumber(String(formData.get('capacity_kg') ?? ''))
-  const loadTypeIds = formData
-    .getAll('load_type_ids')
-    .map((value) => String(value).trim())
-    .filter(Boolean)
+  const validation = validateTruck(readTruckInput(formData))
 
-  if (!plateNumber) {
-    return { error: 'Enter the plate number of the truck.' }
-  }
-
-  if (plateNumber.length > 20) {
-    return { error: 'The plate number must be 20 characters or fewer.' }
-  }
-
-  if (capacity === null) {
-    return { error: 'Capacity must be a positive number of kilograms.' }
-  }
-
-  if (loadTypeIds.length === 0) {
-    return { error: 'Choose at least one load type the truck can carry.' }
-  }
-
-  const { data: knownTypes, error: typesError } = await supabase
-    .from('load_types')
-    .select('id')
-    .in('id', loadTypeIds)
-
-  if (typesError) {
+  if (!validation.ok) {
     return {
-      error: databaseErrorMessage(typesError, {
-        table: 'load_types',
-        action: 'read',
-      }),
+      error: 'Please fix the fields below.',
+      fieldErrors: validation.errors as Record<string, string>,
     }
   }
 
-  if ((knownTypes ?? []).length !== loadTypeIds.length) {
+  const value = validation.value
+
+  if (!(await knownLoadTypesExist(value.load_type_ids))) {
     return { error: 'One of the selected load types does not exist.' }
   }
 
@@ -63,8 +62,11 @@ export async function addTruck(
     .from('trucks')
     .insert({
       owner_id: user.id,
-      plate_number: plateNumber,
-      capacity_kg: Math.round(capacity),
+      plate_number: value.plate_number,
+      capacity_kg: value.capacity_kg,
+      vehicle_type: value.vehicle_type,
+      make_model: value.make_model || null,
+      year: value.year,
     })
     .select('id')
     .single()
@@ -83,7 +85,7 @@ export async function addTruck(
   const { error: linkError } = await supabase
     .from('truck_load_types')
     .insert(
-      loadTypeIds.map((loadTypeId) => ({
+      value.load_type_ids.map((loadTypeId) => ({
         truck_id: truck.id,
         load_type_id: loadTypeId,
       })),
@@ -100,15 +102,66 @@ export async function addTruck(
   }
 
   revalidatePath('/truck-owner')
+  revalidatePath('/truck-owner/trucks')
 
-  return { error: null, message: `${plateNumber} added to your fleet.` }
+  return { error: null, message: `${value.plate_number} added to your fleet.` }
+}
+
+export async function saveTruckDetails(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await requireProfile('truck_owner')
+
+  const truckId = String(formData.get('truck_id') ?? '').trim()
+
+  if (!truckId) {
+    return { error: 'No truck was selected.' }
+  }
+
+  const validation = validateTruck(readTruckInput(formData))
+
+  if (!validation.ok) {
+    return {
+      error: 'Please fix the fields below.',
+      fieldErrors: validation.errors as Record<string, string>,
+    }
+  }
+
+  const value = validation.value
+
+  if (!(await knownLoadTypesExist(value.load_type_ids))) {
+    return { error: 'One of the selected load types does not exist.' }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('update_truck_details', {
+    p_truck_id: truckId,
+    p_plate: value.plate_number,
+    p_capacity_kg: value.capacity_kg,
+    p_vehicle_type: value.vehicle_type,
+    p_make_model: value.make_model || null,
+    p_year: value.year,
+    p_load_type_ids: value.load_type_ids,
+  })
+
+  if (error) {
+    // The database function raises the clear reason: a shipment in progress,
+    // the booked kilogrammes or a load type that cannot be removed.
+    return { error: error.message }
+  }
+
+  revalidatePath('/truck-owner')
+  revalidatePath('/truck-owner/trucks')
+
+  return { error: null, message: `${value.plate_number} was saved.` }
 }
 
 export async function deleteTruck(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { user } = await requireProfile('truck_owner')
+  await requireProfile('truck_owner')
   const truckId = String(formData.get('truck_id') ?? '').trim()
 
   if (!truckId) {
@@ -116,41 +169,17 @@ export async function deleteTruck(
   }
 
   const supabase = await createClient()
-  const { data: trucks, error: lookupError } = await supabase
-    .from('trucks')
-    .select('id')
-    .eq('id', truckId)
-    .eq('owner_id', user.id)
-
-  if (lookupError) {
-    return {
-      error: databaseErrorMessage(lookupError, {
-        table: 'trucks',
-        action: 'read',
-      }),
-    }
-  }
-
-  if ((trucks ?? []).length === 0) {
-    return { error: 'That truck was not found in your fleet.' }
-  }
-
-  const { error } = await supabase
-    .from('trucks')
-    .delete()
-    .eq('id', truckId)
-    .eq('owner_id', user.id)
+  const { error } = await supabase.rpc('delete_truck', {
+    p_truck_id: truckId,
+  })
 
   if (error) {
-    return {
-      error: databaseErrorMessage(error, {
-        table: 'trucks',
-        action: 'delete',
-      }),
-    }
+    // The database function explains why the truck cannot be deleted.
+    return { error: error.message }
   }
 
   revalidatePath('/truck-owner')
+  revalidatePath('/truck-owner/trucks')
 
   return { error: null, message: 'Truck deleted.' }
 }

@@ -8,6 +8,7 @@ import {
   databaseErrorMessage,
   isNigerianState,
   parseDateTimeInput,
+  parsePositiveNumber,
 } from '@/lib/actions/helpers'
 import { requireProfile } from '@/lib/dashboard'
 import { createClient } from '@/lib/supabase/server'
@@ -25,9 +26,24 @@ export async function postTrip(
   const departsAt = parseDateTimeInput(
     String(formData.get('departs_at') ?? ''),
   )
+  const viaStates = formData
+    .getAll('via_states')
+    .map((value) => String(value).trim())
+    .filter(Boolean)
+
+  // The price of the whole route with a full truck. It is optional: a trip
+  // without one keeps the old behaviour, where the farmer offers a price and
+  // the truck owner agrees it.
+  const fullTruckPriceRaw = String(formData.get('full_truck_price') ?? '').trim()
+  const fullTruckPrice =
+    fullTruckPriceRaw === '' ? null : parsePositiveNumber(fullTruckPriceRaw)
 
   if (!truckId) {
     return { error: 'Choose one of your trucks for the trip.' }
+  }
+
+  if (fullTruckPriceRaw !== '' && fullTruckPrice === null) {
+    return { error: 'The full-truck price must be a positive number of naira.' }
   }
 
   if (!isNigerianState(origin)) {
@@ -40,6 +56,22 @@ export async function postTrip(
 
   if (origin === destination) {
     return { error: 'The origin and destination must be different.' }
+  }
+
+  for (const viaState of viaStates) {
+    if (!isNigerianState(viaState)) {
+      return { error: `"${viaState}" is not a valid state.` }
+    }
+
+    if (viaState === origin || viaState === destination) {
+      return {
+        error: 'The states passed through must differ from the origin and the destination.',
+      }
+    }
+  }
+
+  if (new Set(viaStates).size !== viaStates.length) {
+    return { error: 'The states passed through must all be different.' }
   }
 
   if (!departsAt) {
@@ -74,8 +106,10 @@ export async function postTrip(
     truck_id: truck.id,
     origin,
     destination,
+    via_states: viaStates,
     departs_at: departsAt.toISOString(),
     remaining_capacity_kg: truck.capacity_kg,
+    full_truck_price: fullTruckPrice,
     status: 'open',
   })
 
@@ -89,6 +123,7 @@ export async function postTrip(
   }
 
   revalidatePath('/truck-owner')
+  revalidatePath('/truck-owner/trips')
 
   return {
     error: null,
@@ -152,6 +187,7 @@ export async function cancelTrip(
   }
 
   revalidatePath('/truck-owner')
+  revalidatePath('/truck-owner/trips')
 
   return { error: null, message: 'Trip cancelled.' }
 }

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Demo farmer photo">
+  <defs>
+    <linearGradient id="fbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdf1d6"/>
+      <stop offset="1" stop-color="#f5d78e"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#fbg)"/>
+  <circle cx="100" cy="82" r="33" fill="#8a5a3b"/>
+  <path d="M48 170c6-33 28-53 52-53s46 20 52 53z" fill="#b4532f"/>
+  <path d="M64 70c0-24 16-38 36-38s36 14 36 38c-6-6-14-10-18-10-4 8-26 10-36 4-4 0-12 2-18 6z" fill="#e0a92e"/>
+  <path d="M62 68c0-10 6-18 12-22 2 12 10 18 26 18s24-6 26-18c6 4 12 12 12 22-4-4-10-8-14-8-2 10-24 14-38 6-4 2-14 2-24 2z" fill="#c8911f"/>
+  <circle cx="88" cy="84" r="3" fill="#2a2018"/>
+  <circle cx="112" cy="84" r="3" fill="#2a2018"/>
+  <path d="M91 97c6 5 12 5 18 0" stroke="#2a2018" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M78 120c8 6 36 6 44 0" stroke="#7d3d22" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>
