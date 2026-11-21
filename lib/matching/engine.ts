@@ -11,14 +11,15 @@ export type MatchLoad = {
 }
 
 // The driver of a truck, as the farmer sees them before booking: who is
-// driving, how to call them and a short word about them.
+// driving and a short word about them. The phone number and the plate number
+// are only present after an accepted match, so both may be null.
 export type TripDriver = {
   id: string
   name: string | null
   phone: string | null
   avatar_url: string | null
   bio: string | null
-  truck_plate: string
+  truck_plate: string | null
 }
 
 export type MatchTrip = {

@@ -22,9 +22,9 @@ function payoutLabel(payoutStatus: string): string {
 }
 
 export default async function FarmerShipmentsPage() {
-  const { profile } = await requireProfile('farmer')
+  await requireProfile('farmer')
 
-  const requestsResult = await getFarmerRequests(profile.id)
+  const requestsResult = await getFarmerRequests()
   const requests = requestsResult.data
   const matchIds = requests.map((request) => request.id)
 

@@ -74,10 +74,13 @@ export async function getOpenTrips(): Promise<{
         : {
             id: String(row.driver_id),
             name: (row.driver_name as string | null) ?? null,
-            phone: (row.driver_phone as string | null) ?? null,
+            // The phone number and the plate number are not part of the
+            // candidate list any more: they are only returned to the other
+            // party of an accepted match.
+            phone: null,
             avatar_url: avatarPublicUrl(row.driver_avatar_path as string | null),
             bio: (row.driver_bio as string | null) ?? null,
-            truck_plate: String(row.truck_plate ?? ''),
+            truck_plate: null,
           },
   }))
 
@@ -156,19 +159,65 @@ function toRequest(row: RequestRow): MatchRequest {
   }
 }
 
-// The requests the signed-in farmer has sent for their own loads.
-export async function getFarmerRequests(farmerId: string): Promise<{
+type FarmerRequestRow = {
+  id: string
+  status: string
+  initiated_by: string | null
+  offered_price: number | null
+  agreed_price: number | null
+  created_at: string
+  accepted_at: string | null
+  load_id: string
+  trip_id: string
+  load_type_id: string
+  weight_kg: number
+  load_origin: string
+  load_destination: string
+  load_deadline: string | null
+  trip_origin: string
+  trip_destination: string
+  trip_via_states: string[] | null
+  trip_departs_at: string
+  trip_full_truck_price: number | null
+  truck_capacity_kg: number | null
+}
+
+function fromFarmerRequestRow(row: FarmerRequestRow): MatchRequest {
+  return {
+    id: row.id,
+    status: row.status,
+    initiated_by: row.initiated_by ?? 'farmer',
+    offered_price: row.offered_price,
+    agreed_price: row.agreed_price,
+    created_at: row.created_at,
+    accepted_at: row.accepted_at ?? null,
+    load_id: row.load_id,
+    load_type_id: row.load_type_id,
+    weight_kg: row.weight_kg,
+    load_origin: row.load_origin,
+    load_destination: row.load_destination,
+    load_deadline: row.load_deadline ?? null,
+    trip_id: row.trip_id,
+    trip_origin: row.trip_origin,
+    trip_destination: row.trip_destination,
+    trip_via_states: row.trip_via_states ?? [],
+    trip_departs_at: row.trip_departs_at,
+    trip_full_truck_price: row.trip_full_truck_price,
+    trip_truck_capacity_kg: row.truck_capacity_kg,
+  }
+}
+
+// The requests the signed-in farmer has sent for their own loads. The
+// farmer_requests() function reads the farmer's matches with the truck
+// capacity the system quote needs, without handing the browser a direct read
+// of another owner's truck row.
+export async function getFarmerRequests(): Promise<{
   data: MatchRequest[]
   error: string | null
 }> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('matches')
-    .select(
-      'id, status, initiated_by, offered_price, agreed_price, created_at, accepted_at, load_id, trip_id, loads!inner(load_type_id, weight_kg, origin, destination, deadline), trips!inner(origin, destination, via_states, departs_at, full_truck_price)',
-    )
-    .eq('loads.farmer_id', farmerId)
-    .order('created_at', { ascending: false })
+  const { data, error } = await supabase.rpc('farmer_requests')
+
   if (error) {
     return {
       data: [],
@@ -179,10 +228,10 @@ export async function getFarmerRequests(farmerId: string): Promise<{
     }
   }
 
-  const rows = (data ?? []) as unknown as RequestRow[]
+  const rows = (data ?? []) as unknown as FarmerRequestRow[]
 
   return {
-    data: rows.map((row) => toRequest(row)),
+    data: rows.map((row) => fromFarmerRequestRow(row)),
     error: null,
   }
 }

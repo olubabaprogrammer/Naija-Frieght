@@ -34,7 +34,7 @@ export default async function FarmerLoadPage({
       getFarmerLoad(profile.id, id),
       getOpenTrips(),
       getCompatibility(),
-      getFarmerRequests(profile.id),
+      getFarmerRequests(),
     ])
 
   const load = loadResult.data

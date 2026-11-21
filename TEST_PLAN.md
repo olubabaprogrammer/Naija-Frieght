@@ -532,3 +532,38 @@ Apply `supabase/migrations/011_marketplace.sql` first, then reload the app.
 - [ ] The rest of the app is unchanged: sign-up, posting a load and a trip,
       Find trucks, Accept/Decline, Paystack, the shipment stages, the admin
       area and the demo still work.
+
+## Contact privacy and farmer request quotes (012_privacy_contacts.sql)
+
+Apply `supabase/migrations/012_privacy_contacts.sql` first, then reload the app.
+
+- [ ] Run `supabase/migrations/012_privacy_contacts.sql` in the Supabase SQL
+      editor. Run it a second time: it must finish without an error (it is
+      safe to re-run).
+- [ ] As a farmer in a real session, open the browser console on any app page
+      and call `get_open_trips` through the REST API:
+      `fetch('<NEXT_PUBLIC_SUPABASE_URL>/rest/v1/rpc/get_open_trips', { method: 'POST', headers: { apikey: '<NEXT_PUBLIC_SUPABASE_ANON_KEY>', Authorization: 'Bearer ' + JSON.parse(localStorage.getItem('sb-<project-ref>-auth-token')).access_token, 'Content-Type': 'application/json' }, body: '{}' }).then(r => r.json())`.
+      No row may contain `driver_phone` or `truck_plate`.
+- [ ] Before any booking is accepted, no driver or farmer phone number is
+      visible anywhere in a real session: the driver card on
+      `/farmer/loads/[id]` and `/farmer/requests` has no **Call** button, the
+      truck cards show no plate number, and an owner sees no farmer phone on a
+      pending request.
+- [ ] An open truck still returns the driver's name, business name, home
+      state, photo and bio (the driver card shows the name, photo and bio),
+      only without the phone and the plate.
+- [ ] After a booking is accepted, the farmer's shipment page shows the
+      driver's phone and plate, and the truck owner's shipment page shows the
+      farmer's name and phone. Both Requests pages show the contact on the
+      accepted row.
+- [ ] An admin still sees both names and phones (and the plate) on
+      `/admin/shipments/[matchId]`.
+- [ ] On `/farmer/requests`, a request on a trip that has a full-truck price
+      shows the **System quote** amount and its breakdown lines ("Your load is
+      ... of ... kg", "It travels ... of ... km", "That is ..."). A trip
+      without a full-truck price still shows the typed or offered price and no
+      system quote.
+- [ ] The same system quote appears on **Offers from drivers** while the offer
+      is pending, and on **Requests you sent** while the request is pending.
+- [ ] The rest of the app is unchanged: Find trucks, Accept/Decline, Pay now,
+      the shipment stages, the marketplace and the demo still work.

@@ -292,7 +292,22 @@ role. Every other route keeps its protection.
     when the caller is the farmer or the truck owner of that match and its
     status is `accepted`; otherwise it returns nothing.
 
-    The migration is safe to run again.
+   The migration is safe to run again.
+
+12. `012_privacy_contacts.sql` — closes the contact leak of the candidate
+    trips. `get_open_trips()` returns the driver's name, business name, home
+    state, avatar path and bio, but no phone number, no plate number and no
+    email; any signed-in user may still call it. `get_trip_driver()` keeps the
+    name, avatar and bio for an open trip, and returns `driver_phone` and
+    `truck_plate` only when the caller is the farmer or the truck owner on an
+    **accepted** match for that trip, or an admin. The read policies on
+    `profiles` and `trucks` are re-asserted as owner-only (the admin read
+    policies stay), so a browser cannot read another user's phone or plate
+    directly. A new `farmer_requests()` function returns the caller's own
+    matches with the truck capacity and the full-truck price the system quote
+    needs, without handing the browser a direct read of another owner's truck
+    row; it returns no phone, plate, email or owner id. The migration is safe
+    to run again.
 
 ## Conventions
 
@@ -516,6 +531,14 @@ role. Every other route keeps its protection.
   unchanged. A pending request or offer can be withdrawn with the existing
   delete policy. The nav and its tests add Marketplace for farmers and truck
   owners only.
+- Contact privacy: a driver's phone number and plate number are not part of
+  the candidate list. `get_open_trips()` shows the name, business name, home
+  state, photo and bio only; `get_trip_driver()` adds the phone and the plate
+  only to the other party of an accepted match (and to an admin), so the
+  driver card on `/farmer/loads/[id]` has no call button before a booking and
+  the shipment page has it after acceptance. The farmer Requests page reads
+  the truck capacity through `farmer_requests()`, so every request shows its
+  system quote and the lines that explain it.
 - Shared navigation and readable light theme: `app/components/site-nav.tsx`
   reads the session on the server and renders `app/components/site-nav-menu.tsx`
   from the root layout, so every page has the same sticky bar. The name and the

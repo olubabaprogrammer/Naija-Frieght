@@ -18,14 +18,14 @@ import {
   getOpenTrips,
 } from '@/lib/queries/matches'
 import { getPaymentsForMatches } from '@/lib/queries/payments'
-import { quoteForLoad } from '@/lib/pricing/quote'
+import { quoteForRequest } from '@/lib/pricing/request-quote'
 import type { CounterpartyContact } from '@/lib/queries/marketplace'
 import { PayNowButton } from '../pay-now-button'
 
 export const dynamic = 'force-dynamic'
 
 export default async function FarmerRequestsPage() {
-  const { profile } = await requireProfile('farmer')
+  await requireProfile('farmer')
 
   const [
     loadTypesResult,
@@ -34,7 +34,7 @@ export default async function FarmerRequestsPage() {
     compatibilityResult,
   ] = await Promise.all([
     getLoadTypes(),
-    getFarmerRequests(profile.id),
+    getFarmerRequests(),
     getOpenTrips(),
     getCompatibility(),
   ])
@@ -134,6 +134,8 @@ export default async function FarmerRequestsPage() {
                   )
                 : null
 
+              const quote = quoteForRequest(request)
+
               return (
                 <li className="card-row" key={request.id}>
                   <div>
@@ -160,6 +162,10 @@ export default async function FarmerRequestsPage() {
                           ? `Offered price ${formatNaira(amount)}`
                           : 'No price offered'}
                     </p>
+
+                    {!isAccepted && quote ? (
+                      <PriceQuote quote={quote.quote} title="System quote" />
+                    ) : null}
 
                     <p className="meta">
                       <span className={`badge badge--${request.status}`}>
@@ -240,20 +246,7 @@ export default async function FarmerRequestsPage() {
               const amount = request.agreed_price ?? request.offered_price
               const contact = contactByMatch.get(request.id)
 
-              const quote = quoteForLoad(
-                {
-                  weight_kg: request.weight_kg,
-                  origin: request.load_origin,
-                  destination: request.load_destination,
-                },
-                {
-                  origin: request.trip_origin,
-                  destination: request.trip_destination,
-                  via_states: request.trip_via_states,
-                  full_truck_price: request.trip_full_truck_price,
-                  truck_capacity_kg: request.trip_truck_capacity_kg,
-                },
-              )
+              const quote = quoteForRequest(request)
 
               return (
                 <li className="card-row" key={request.id}>

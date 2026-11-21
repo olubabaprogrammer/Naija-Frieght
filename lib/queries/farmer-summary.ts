@@ -26,7 +26,7 @@ export async function getFarmerSummaryData(farmerId: string): Promise<{
   error: string | null
 }> {
   const loadsResult = await getFarmerLoads(farmerId)
-  const requestsResult = await getFarmerRequests(farmerId)
+  const requestsResult = await getFarmerRequests()
 
   const matchIds = requestsResult.data.map((request) => request.id)
 
