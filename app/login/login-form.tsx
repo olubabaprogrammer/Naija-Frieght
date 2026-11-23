@@ -3,6 +3,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import { login } from '@/lib/auth/actions'
 import type { ActionState } from '@/lib/auth/types'
 
@@ -13,7 +14,7 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="form">
-      {state.error ? <div className="alert alert--error">{state.error}</div> : null}
+      {state.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
 
       <div className="field">
         <label htmlFor="email">Email</label>

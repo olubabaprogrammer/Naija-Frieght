@@ -72,6 +72,12 @@ export async function addTruck(
     .single()
 
   if (truckError || !truck) {
+    if (truckError?.code === '23505') {
+      return {
+        error: 'You already added a truck with this plate number.',
+      }
+    }
+
     return {
       error: truckError
         ? databaseErrorMessage(truckError, {
@@ -146,6 +152,12 @@ export async function saveTruckDetails(
   })
 
   if (error) {
+    if (error.code === '23505') {
+      return {
+        error: 'You already added a truck with this plate number.',
+      }
+    }
+
     // The database function raises the clear reason: a shipment in progress,
     // the booked kilogrammes or a load type that cannot be removed.
     return { error: error.message }

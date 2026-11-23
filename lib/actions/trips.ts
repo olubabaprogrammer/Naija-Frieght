@@ -3,15 +3,36 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import type { ActionState } from '@/lib/auth/types'
 import {
   databaseErrorMessage,
   isNigerianState,
   parseDateTimeInput,
-  parsePositiveNumber,
 } from '@/lib/actions/helpers'
+import {
+  MAX_PRICE_NAIRA,
+  MIN_PRICE_NAIRA,
+  parseOptionalNumberInRange,
+} from '@/lib/forms/number-props'
 import { requireProfile } from '@/lib/dashboard'
 import { createClient } from '@/lib/supabase/server'
+import {
+  DUPLICATE_TRIP_WINDOW_MINUTES,
+  findNearDuplicate,
+} from '@/lib/trips/duplicates'
+
+// Every marketplace path that shows this trip must be revalidated, so a
+// prefetched or cached board cannot keep hiding a new (or cancelled) trip.
+function revalidateMarketplace() {
+  revalidatePath('/marketplace')
+  revalidatePath('/marketplace/trucks')
+  revalidatePath('/marketplace/loads')
+}
+
+function isUniqueViolation(error: { code?: string | null }): boolean {
+  return error.code === '23505'
+}
 
 export async function postTrip(
   _prev: ActionState,
@@ -35,15 +56,21 @@ export async function postTrip(
   // without one keeps the old behaviour, where the farmer offers a price and
   // the truck owner agrees it.
   const fullTruckPriceRaw = String(formData.get('full_truck_price') ?? '').trim()
-  const fullTruckPrice =
-    fullTruckPriceRaw === '' ? null : parsePositiveNumber(fullTruckPriceRaw)
+  const fullTruckPriceResult = parseOptionalNumberInRange(fullTruckPriceRaw, {
+    min: MIN_PRICE_NAIRA,
+    max: MAX_PRICE_NAIRA,
+    label: 'The full-truck price',
+  })
+  const fullTruckPrice = fullTruckPriceResult.ok
+    ? fullTruckPriceResult.value
+    : null
 
   if (!truckId) {
     return { error: 'Choose one of your trucks for the trip.' }
   }
 
-  if (fullTruckPriceRaw !== '' && fullTruckPrice === null) {
-    return { error: 'The full-truck price must be a positive number of naira.' }
+  if (!fullTruckPriceResult.ok) {
+    return { error: fullTruckPriceResult.error }
   }
 
   if (!isNigerianState(origin)) {
@@ -102,6 +129,44 @@ export async function postTrip(
     return { error: 'That truck does not belong to you.' }
   }
 
+  // Refuse a second open trip by the same truck on the same route departing
+  // within an hour of the new one. The database index catches the exact same
+  // trip; this rule also catches a near-duplicate time before the insert.
+  const windowMs = DUPLICATE_TRIP_WINDOW_MINUTES * 60 * 1000
+  const { data: nearbyTrips, error: nearbyError } = await supabase
+    .from('trips')
+    .select('id, truck_id, origin, destination, via_states, departs_at')
+    .eq('truck_id', truck.id)
+    .eq('status', 'open')
+    .gte('departs_at', new Date(departsAt.getTime() - windowMs).toISOString())
+    .lte('departs_at', new Date(departsAt.getTime() + windowMs).toISOString())
+
+  if (nearbyError) {
+    return {
+      error: databaseErrorMessage(nearbyError, {
+        table: 'trips',
+        action: 'read the existing trips',
+      }),
+    }
+  }
+
+  const nearDuplicate = findNearDuplicate(
+    {
+      truck_id: truck.id,
+      origin,
+      destination,
+      via_states: viaStates,
+      departs_at: departsAt,
+    },
+    nearbyTrips ?? [],
+  )
+
+  if (nearDuplicate) {
+    return {
+      error: `You already posted this trip: ${nearDuplicate.origin} to ${nearDuplicate.destination} leaves within an hour of this departure. Change the departure time, or cancel the other trip first.`,
+    }
+  }
+
   const { error } = await supabase.from('trips').insert({
     truck_id: truck.id,
     origin,
@@ -114,6 +179,10 @@ export async function postTrip(
   })
 
   if (error) {
+    if (isUniqueViolation(error)) {
+      return { error: 'You already posted this trip.' }
+    }
+
     return {
       error: databaseErrorMessage(error, {
         table: 'trips',
@@ -124,11 +193,11 @@ export async function postTrip(
 
   revalidatePath('/truck-owner')
   revalidatePath('/truck-owner/trips')
+  revalidateMarketplace()
 
-  return {
-    error: null,
-    message: `Trip from ${origin} to ${destination} posted.`,
-  }
+  // Send the owner to their Trips list, where the new trip is visible, so a
+  // refresh cannot submit the same form again.
+  redirect('/truck-owner/trips?status=open')
 }
 
 export async function cancelTrip(
@@ -188,6 +257,7 @@ export async function cancelTrip(
 
   revalidatePath('/truck-owner')
   revalidatePath('/truck-owner/trips')
+  revalidateMarketplace()
 
   return { error: null, message: 'Trip cancelled.' }
 }

@@ -2,9 +2,12 @@
 
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { postLoad } from '@/lib/actions/loads'
+import { PendingSubmitButton } from '@/app/components/pending-submit-button'
+import { WEIGHT_INPUT_PROPS } from '@/lib/forms/number-props'
 import type { LoadType } from '@/lib/queries/load-types'
 import { StateSelect } from '@/app/components/state-select'
 
@@ -12,12 +15,26 @@ const initialState: ActionState = { error: null }
 
 export function LoadForm({ loadTypes }: { loadTypes: LoadType[] }) {
   const [state, formAction, pending] = useActionState(postLoad, initialState)
+  const submitLock = useRef(false)
+
+  useEffect(() => {
+    if (!pending) submitLock.current = false
+  }, [pending])
+
+  function guardSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (submitLock.current) {
+      event.preventDefault()
+      return
+    }
+
+    submitLock.current = true
+  }
 
   return (
-    <form action={formAction} className="form">
-      {state.error ? <div className="alert alert--error">{state.error}</div> : null}
+    <form action={formAction} className="form" onSubmit={guardSubmit}>
+      {state.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
       {state.message ? (
-        <div className="alert alert--success">{state.message}</div>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
 
       <div className="field">
@@ -50,9 +67,7 @@ export function LoadForm({ loadTypes }: { loadTypes: LoadType[] }) {
           <input
             id="weight_kg"
             name="weight_kg"
-            type="number"
-            min={1}
-            step={1}
+            {...WEIGHT_INPUT_PROPS}
             placeholder="1200"
             required
           />
@@ -69,9 +84,7 @@ export function LoadForm({ loadTypes }: { loadTypes: LoadType[] }) {
         <StateSelect id="load_destination" name="destination" label="Destination" />
       </div>
 
-      <button className="button" type="submit" disabled={pending}>
-        {pending ? 'Posting load...' : 'Post load'}
-      </button>
+      <PendingSubmitButton idleLabel="Post load" />
     </form>
   )
 }

@@ -6,7 +6,12 @@
 
 import { revalidatePath } from 'next/cache'
 import type { ActionState } from '@/lib/auth/types'
-import { databaseErrorMessage, parsePositiveNumber } from '@/lib/actions/helpers'
+import { databaseErrorMessage } from '@/lib/actions/helpers'
+import {
+  MAX_PRICE_NAIRA,
+  MIN_PRICE_NAIRA,
+  parseOptionalNumberInRange,
+} from '@/lib/forms/number-props'
 import { requireProfile } from '@/lib/dashboard'
 import { resolveMarketplacePrice } from '@/lib/marketplace/price'
 import {
@@ -28,13 +33,16 @@ export async function requestTruckForLoad(
   const loadId = String(formData.get('load_id') ?? '').trim()
   const tripId = String(formData.get('trip_id') ?? '').trim()
   const priceRaw = String(formData.get('offered_price') ?? '').trim()
-  const typedPrice = priceRaw === '' ? null : parsePositiveNumber(priceRaw)
+  const priceResult = parseOptionalNumberInRange(priceRaw, {
+    min: MIN_PRICE_NAIRA,
+    max: MAX_PRICE_NAIRA,
+    label: 'The price',
+  })
+  const typedPrice = priceResult.ok ? priceResult.value : null
 
   if (!loadId) return { error: 'Choose which of your loads this truck is for.' }
   if (!tripId) return { error: 'No truck was selected.' }
-  if (priceRaw !== '' && typedPrice === null) {
-    return { error: 'The price must be a positive number of naira.' }
-  }
+  if (!priceResult.ok) return { error: priceResult.error }
 
   const tripResult = await getMarketplaceTrip(tripId)
   if (tripResult.error) return { error: tripResult.error }
@@ -127,13 +135,16 @@ export async function offerTripForLoad(
   const loadId = String(formData.get('load_id') ?? '').trim()
   const tripId = String(formData.get('trip_id') ?? '').trim()
   const priceRaw = String(formData.get('offered_price') ?? '').trim()
-  const typedPrice = priceRaw === '' ? null : parsePositiveNumber(priceRaw)
+  const priceResult = parseOptionalNumberInRange(priceRaw, {
+    min: MIN_PRICE_NAIRA,
+    max: MAX_PRICE_NAIRA,
+    label: 'The price',
+  })
+  const typedPrice = priceResult.ok ? priceResult.value : null
 
   if (!loadId) return { error: 'No load was selected.' }
   if (!tripId) return { error: 'Choose which of your trips you want to offer.' }
-  if (priceRaw !== '' && typedPrice === null) {
-    return { error: 'The price must be a positive number of naira.' }
-  }
+  if (!priceResult.ok) return { error: priceResult.error }
 
   const tripResult = await getMarketplaceTrip(tripId)
   if (tripResult.error) return { error: tripResult.error }

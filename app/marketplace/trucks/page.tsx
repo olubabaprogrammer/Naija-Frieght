@@ -1,6 +1,7 @@
 // The "Available trucks" board: every open truck in the future, the filters
 // and, for a farmer, the fit against one of their open loads.
 
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatNumber } from '@/lib/format'
 import { buildFit, type FitResult } from '@/lib/marketplace/fit'
@@ -72,7 +73,7 @@ export default async function MarketplaceTrucksPage({
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">

@@ -9,7 +9,8 @@ with React Leaflet and the free OpenStreetMap tiles (no key, no account, no
 paid service). The price of a load is worked out by a pure module
 (`lib/pricing/`). Tests run with Vitest. Commands:
 `npm run dev`, `npm run build`, `npx tsc --noEmit`, `npm test`,
-`npm run test:webhook`, `npm run seed:demo`, `npm run setup:avatars`.
+`npm run test:webhook`, `npm run seed:demo`, `npm run setup:avatars`,
+`npm run check:overflow`.
 
 ## Database (Supabase Postgres)
 
@@ -309,6 +310,28 @@ role. Every other route keeps its protection.
     row; it returns no phone, plate, email or owner id. The migration is safe
     to run again.
 
+13. `013_marketplace_duplicates.sql` — stops the same trip, load or plate
+    number being posted twice. It cleans the duplicate OPEN trips in groups of
+    the same truck, origin, destination, via states and departure: it keeps
+    the trip that has matches (otherwise the earliest created one) and cancels
+    only the other trips that have no matches. It does the same for duplicate
+    OPEN loads (farmer, type, weight, route and deadline), keeping the load
+    with matches. A duplicate truck plate (case-insensitive and trimmed) keeps
+    the earliest truck and deletes an extra one only when it has no trips.
+
+    Then it creates three prevention indexes: a partial unique index on
+    `trips (truck_id, origin, destination, via_states, departs_at)` where
+    `status = 'open'`, a unique index on
+    `trucks (lower(btrim(plate_number)))`, and a partial unique index on
+    `loads (farmer_id, load_type_id, weight_kg, origin, destination,
+    coalesce(deadline, 'epoch'))` where `status = 'open'`.
+
+    A group with more than one matched trip or load is left completely
+    untouched, the affected index is **skipped**, and a notice lists the group
+    so the owner can decide. A duplicate plate number whose extra truck has a
+    trip is also left alone and skips the plate index. Nothing with a match or
+    a trip is ever deleted. The migration is safe to run again.
+
 ## Conventions
 
 - **Server Actions** for every write (`lib/actions/*`), called from client
@@ -539,6 +562,26 @@ role. Every other route keeps its protection.
   the shipment page has it after acceptance. The farmer Requests page reads
   the truck capacity through `farmer_requests()`, so every request shows its
   system quote and the lines that explain it.
+- Duplicate trips, loads and plates: the pure module
+  `lib/trips/duplicates.ts` decides whether a new trip is the same truck on the
+  same route within 60 minutes of an existing open trip (`findNearDuplicate`).
+  `postTrip` asks the database for the nearby open trips, refuses the
+  near-duplicate with "You already posted this trip", and lets the partial
+  unique index catch an exact duplicate (error code 23505, shown with the same
+  friendly message). `postLoad` and `addTruck` also catch 23505. The trip,
+  load and truck forms use `PendingSubmitButton` (`useFormStatus`) with a
+  synchronous submit lock, so a double click cannot post twice; a successful
+  trip or load redirects to the owner's Trips list or the farmer's Loads list,
+  and the new-truck form returns to the fleet. After a trip is posted,
+  `revalidatePath` clears `/marketplace`, `/marketplace/trucks` and
+  `/marketplace/loads`, so a prefetched board cannot keep hiding it; the
+  owner's own row is tagged "Yours" by `board_trips()`.
+- Nigeria wall-clock dates: the date and datetime-local values are read as
+  Nigerian time (UTC+1) by `parseDateTimeInput` / `parseDeadlineInput` in
+  `lib/actions/helpers.ts`, not as the server's timezone. A trip typed for
+  10:00 in Lagos is stored as 09:00 UTC on any server, so the board's
+  `departs_at > now()` test does not move a departure by the server's offset.
+  The conversion has unit tests.
 - Shared navigation and readable light theme: `app/components/site-nav.tsx`
   reads the session on the server and renders `app/components/site-nav-menu.tsx`
   from the root layout, so every page has the same sticky bar. The name and the
@@ -603,6 +646,41 @@ role. Every other route keeps its protection.
   bucket is missing the action logs the real storage error for developers and
   tells the user "Photo storage is not set up yet."; any other upload error is
   shown with its real text.
+- Whole-number form inputs: `lib/forms/number-props.ts` is the one source of
+  the browser props and the server parsing for every price, weight, capacity
+  and year field. Money is a whole naira amount (`min=1`, `max=1,000,000,000`,
+  `step=1`, `inputMode="numeric"`), weight and capacity are whole kg (`min=1`,
+  `step=1`, capacity up to 60,000 kg) and a vehicle year is 1980 to 2100 in
+  steps of one. The forms spread `MONEY_INPUT_PROPS`, `WEIGHT_INPUT_PROPS`,
+  `CAPACITY_INPUT_PROPS` and `YEAR_INPUT_PROPS`, so no field can drift back to
+  a `step` that rejects a normal value. The server actions use the same
+  constants and `parseNumberInRange` / `parseOptionalNumberInRange`, which
+  strip pasted spaces and thousands separators (`25,000` and `25 000` become
+  25000) and return a clear message for a value that is empty, not a number,
+  not whole or outside the range. The full-truck price cap and the
+  `full_truck_price` database rule are unchanged, and the truck validation
+  (`lib/trucks/validate.ts`) uses the same capacity and year limits. The pure
+  helper has unit tests in `lib/forms/number-props.test.ts`.
+- Responsive layout: `app/globals.css` is the one place for the rules that
+  stop any page from scrolling sideways. Every element is `box-sizing:
+  border-box`; text containers use `overflow-wrap: anywhere`; flex and grid
+  children that hold text have `min-width: 0`; grids use
+  `minmax(min(100%, …), 1fr)`; images, SVG, video and the Leaflet maps are
+  `max-width: 100%` with a responsive height; wide tables live in
+  `.table-scroll` with `overflow-x: auto`; fonts and spacing use `clamp()`; tap
+  targets are at least 44px; and the mobile-first breakpoints are 480, 768,
+  1024 and 1280px. `html`/`body` use `overflow-x: clip` only as a last safety
+  net after the root causes are fixed, so the sticky nav keeps working. Every
+  success, error, warning and info message is the shared
+  `app/components/form-message.tsx` (icon + text, `role="alert"` for errors
+  and `role="status"` for success, long text wraps), used by every form and
+  page; there is no ad hoc `.alert` markup left. `scripts/check-overflow.ts`
+  (`npm run check:overflow`, Playwright as a dev dependency) opens `/`, `/demo`,
+  `/login` and `/signup` at 320, 375, 768, 1024 and 1440px and fails when
+  `document.documentElement.scrollWidth` is greater than `clientWidth`, printing
+  the overflowing elements. It also injects a 300-character message, a UUID and
+  a long email into the message component, a card and a badge, so the wrapping
+  rules are checked even when the page text is short.
 - Not built yet: messaging, receipts.
 
 ## Deployment and security
@@ -638,6 +716,12 @@ role. Every other route keeps its protection.
   belongs to another project, when the environment points at another URL or
   when `DEMO_PASSWORD` is missing. It is idempotent and it never writes to
   the `admins` table, so it can never make an admin.
+- `scripts/diagnose-trips.ts` (`npx tsx scripts/diagnose-trips.ts
+  owner@example.com`) is a read-only Marketplace diagnosis. It reads the
+  service-role key from `.env.local` and never prints it, counts the duplicate
+  open trips by truck and route, compares them with `board_trips()`, and lists
+  the trips of the given owner with the conditions the board applies. It only
+  selects and calls read-only functions.
 - The whole git history was scanned for keys, tokens and passwords: there is
   none in it.
 - `README.md` is the case study of the project: the problem, the solution,

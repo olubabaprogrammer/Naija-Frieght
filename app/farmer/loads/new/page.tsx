@@ -1,6 +1,7 @@
 // The post-a-load page: the existing load form, opened from the farmer dashboard and the load list.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { getLoadTypes } from '@/lib/queries/load-types'
 import { LoadForm } from '../../load-form'
@@ -14,7 +15,7 @@ export default async function NewFarmerLoadPage() {
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <div className="dashboard-section-head">

@@ -3,15 +3,26 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import type { ActionState } from '@/lib/auth/types'
 import {
   databaseErrorMessage,
   isNigerianState,
   parseDeadlineInput,
-  parsePositiveNumber,
 } from '@/lib/actions/helpers'
+import {
+  MAX_WEIGHT_KG,
+  MIN_WEIGHT_KG,
+  parseNumberInRange,
+} from '@/lib/forms/number-props'
 import { requireProfile } from '@/lib/dashboard'
 import { createClient } from '@/lib/supabase/server'
+
+function revalidateMarketplace() {
+  revalidatePath('/marketplace')
+  revalidatePath('/marketplace/trucks')
+  revalidatePath('/marketplace/loads')
+}
 
 export async function postLoad(
   _prev: ActionState,
@@ -22,7 +33,15 @@ export async function postLoad(
 
   const loadTypeId = String(formData.get('load_type_id') ?? '').trim()
   const description = String(formData.get('description') ?? '').trim()
-  const weight = parsePositiveNumber(String(formData.get('weight_kg') ?? ''))
+  const weightResult = parseNumberInRange(
+    String(formData.get('weight_kg') ?? ''),
+    {
+      min: MIN_WEIGHT_KG,
+      max: MAX_WEIGHT_KG,
+      label: 'The weight',
+      round: true,
+    },
+  )
   const origin = String(formData.get('origin') ?? '').trim()
   const destination = String(formData.get('destination') ?? '').trim()
   const deadline = parseDeadlineInput(String(formData.get('deadline') ?? ''))
@@ -31,9 +50,11 @@ export async function postLoad(
     return { error: 'Choose the type of load you want to transport.' }
   }
 
-  if (weight === null) {
-    return { error: 'The weight must be a positive number of kilograms.' }
+  if (!weightResult.ok) {
+    return { error: `${weightResult.error} It is measured in kg.` }
   }
+
+  const weight = weightResult.value
 
   if (!isNigerianState(origin)) {
     return { error: 'Choose a valid origin state.' }
@@ -77,7 +98,7 @@ export async function postLoad(
     farmer_id: user.id,
     load_type_id: loadTypeId,
     description: description || null,
-    weight_kg: Math.round(weight),
+    weight_kg: weight,
     origin,
     destination,
     deadline: deadline.toISOString(),
@@ -85,6 +106,10 @@ export async function postLoad(
   })
 
   if (error) {
+    if (error.code === '23505') {
+      return { error: 'You already posted this load.' }
+    }
+
     return {
       error: databaseErrorMessage(error, {
         table: 'loads',
@@ -95,11 +120,10 @@ export async function postLoad(
 
   revalidatePath('/farmer')
   revalidatePath('/farmer/loads')
+  revalidateMarketplace()
 
-  return {
-    error: null,
-    message: `Load from ${origin} to ${destination} posted.`,
-  }
+  // Redirect after a successful post, so a refresh cannot submit it again.
+  redirect('/farmer/loads')
 }
 
 export async function cancelLoad(
@@ -150,6 +174,7 @@ export async function cancelLoad(
   revalidatePath('/farmer')
   revalidatePath('/farmer/loads')
   revalidatePath(`/farmer/loads/${loadId}`)
+  revalidateMarketplace()
 
   return { error: null, message: 'Load cancelled.' }
 }

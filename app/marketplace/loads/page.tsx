@@ -1,6 +1,7 @@
 // The "Loads waiting" board: every open load with a future deadline, the
 // filters and, for a truck owner, the fit against one of their open trips.
 
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatDateTime } from '@/lib/format'
 import { buildFit, type FitResult } from '@/lib/marketplace/fit'
@@ -75,7 +76,7 @@ export default async function MarketplaceLoadsPage({
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">

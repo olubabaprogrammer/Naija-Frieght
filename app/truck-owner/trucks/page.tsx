@@ -1,6 +1,7 @@
 // The truck owner's trucks: the fleet with capacity and load types, delete buttons and the add-truck link.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatNumber } from '@/lib/format'
 import { getOwnerTrucks } from '@/lib/queries/trucks'
@@ -14,7 +15,7 @@ export default async function TruckOwnerTrucksPage() {
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <div className="dashboard-section-head">

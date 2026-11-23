@@ -3,6 +3,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { advanceShipment } from '@/lib/actions/shipments'
 
@@ -31,8 +32,12 @@ export function AdvanceStageButton({
         {pending ? 'Saving...' : label}
       </button>
 
-      {state.error ? <p className="form-error">{state.error}</p> : null}
-      {state.message ? <p className="form-success">{state.message}</p> : null}
+      {state.error ? (
+        <FormMessage kind="error">{state.error}</FormMessage>
+      ) : null}
+      {state.message ? (
+        <FormMessage kind="success">{state.message}</FormMessage>
+      ) : null}
     </form>
   )
 }

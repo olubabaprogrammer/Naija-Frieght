@@ -3,6 +3,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { cancelTrip } from '@/lib/actions/trips'
 
@@ -21,8 +22,12 @@ export function CancelTripButton({ tripId }: { tripId: string }) {
       >
         {pending ? 'Cancelling...' : 'Cancel trip'}
       </button>
-      {state.error ? <span className="form-error">{state.error}</span> : null}
-      {state.message ? <span className="form-success">{state.message}</span> : null}
+      {state.error ? (
+        <FormMessage kind="error">{state.error}</FormMessage>
+      ) : null}
+      {state.message ? (
+        <FormMessage kind="success">{state.message}</FormMessage>
+      ) : null}
     </form>
   )
 }

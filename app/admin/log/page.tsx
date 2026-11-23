@@ -1,6 +1,7 @@
 // The log of the admin actions, the newest one first.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireAdmin } from '@/lib/admin/access'
 import { formatDateTime } from '@/lib/format'
 import { getAdminActions } from '@/lib/queries/admin'
@@ -14,7 +15,7 @@ export default async function AdminLogPage() {
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <h2>Admin log</h2>

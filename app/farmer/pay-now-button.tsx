@@ -3,6 +3,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { startPayment } from '@/lib/actions/payments'
 
@@ -19,7 +20,9 @@ export function PayNowButton({ matchId }: { matchId: string }) {
         {pending ? 'Opening Paystack...' : 'Pay now'}
       </button>
 
-      {state.error ? <span className="form-error">{state.error}</span> : null}
+      {state.error ? (
+        <FormMessage kind="error">{state.error}</FormMessage>
+      ) : null}
     </form>
   )
 }

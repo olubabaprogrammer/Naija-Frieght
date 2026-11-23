@@ -1,6 +1,7 @@
 // The queue of the disputed payments, the oldest one first.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireAdmin } from '@/lib/admin/access'
 import { formatDateTime, formatKobo } from '@/lib/format'
 import { getAdminDisputes } from '@/lib/queries/admin'
@@ -14,7 +15,7 @@ export default async function AdminDisputesPage() {
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <h2>Disputed payments</h2>

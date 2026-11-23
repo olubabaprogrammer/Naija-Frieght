@@ -567,3 +567,126 @@ Apply `supabase/migrations/012_privacy_contacts.sql` first, then reload the app.
       is pending, and on **Requests you sent** while the request is pending.
 - [ ] The rest of the app is unchanged: Find trucks, Accept/Decline, Pay now,
       the shipment stages, the marketplace and the demo still work.
+
+## Marketplace duplicates and a new owner's trip (013_marketplace_duplicates.sql)
+
+Apply `supabase/migrations/013_marketplace_duplicates.sql` first, then reload
+the app. Run the migration a second time: it must finish without an error.
+
+### Before the code fix (evidence)
+
+- [ ] Read the notices of the migration. If it says the unique index was
+      **skipped**, copy the duplicate groups it lists before going further;
+      those groups have more than one trip or load with matches and must be
+      decided by hand.
+- [ ] Run `npx tsx scripts/diagnose-trips.ts <owner email>` (the service-role
+      key must be in `.env.local`; it is never printed). It lists the duplicate
+      open trips and each trip of that owner with the board's conditions.
+
+### After the code fix
+
+- [ ] **Double-click prevention:** post a brand-new trip and double-click
+      **Post trip** as fast as you can. You land on `/truck-owner/trips` and
+      exactly one trip exists with that truck, route and departure.
+- [ ] **Same trip again:** post the same trip again (same truck, route, via
+      states and departure, or a departure within 60 minutes). You see
+      "You already posted this trip" and no second row is created.
+- [ ] **Same exact row in the database:** if a second trip is forced through
+      the API, the database refuses it with error code 23505 and the app shows
+      the same friendly message, not a raw database error.
+- [ ] **New account, another account:** create a brand-new truck owner
+      account, add a truck with load types, and post a trip leaving in the
+      future. Sign in as another account (a farmer or a different owner) and
+      open `/marketplace/trucks` straight away: the new trip is there without
+      a hard refresh. As the owner, the same card shows the **Yours** tag.
+- [ ] **Tab, filters and pages:** as a truck owner, `/marketplace` opens the
+      **Loads waiting** tab by default, so click **Available trucks**. Clear
+      the from/to state, load type and date filters, untick **Only mine**,
+      then check both sorts and page 2. A trip that is not on page 1 is still
+      reachable; the default filter is empty and the page size is 12.
+- [ ] **Refresh:** after the redirect to the Trips list, press refresh. It is
+      a plain GET: no second trip is posted.
+- [ ] **Load and truck forms:** double-click **Post load** and **Add truck**:
+      one row each, the button says "Saving..." while the request is pending,
+      and the page leaves the form after success.
+- [ ] **Duplicate load and plate:** post the same open load again and add a
+      truck with the same plate in a different case or with spaces. Both are
+      refused with a friendly message, and no duplicate is written.
+- [ ] **Dates:** post a trip for 10:00 in Lagos from a server running in UTC.
+      The departure is stored as 09:00 UTC and the Marketplace shows 10:00 in
+      Lagos, not 11:00.
+- [ ] **Existing groups with matches:** if the migration reported that the
+      trips or loads index was skipped, resolve the listed groups by hand
+      (cancel or merge the one you do not want), run the migration again, and
+      confirm it now creates the index and prints its notice.
+
+## Whole-number price, weight, capacity and year fields
+
+These steps use the shared props in `lib/forms/number-props.ts`. The browser
+must never show "Please enter a valid value" for a normal whole naira amount.
+
+### Every price field
+
+Type each of `1000`, `25000`, `150000` and `999999` into every price field
+below and confirm the browser shows no error and the form submits:
+
+- [ ] Farmer: the offered price on `/farmer/loads/[id]`.
+- [ ] Farmer: **Your price** on `/marketplace/trucks/[tripId]`.
+- [ ] Truck owner: **Agree price** on `/truck-owner/requests` (a request with
+      no system quote).
+- [ ] Truck owner: **Your price** on `/marketplace/loads/[loadId]`.
+- [ ] Truck owner: **Full-truck price** on `/truck-owner/trips/new`.
+- [ ] Try `1`, `1000000000` and `1000000001` in a price field: the first two
+      are accepted, the last is refused with a clear range message and no
+      browser step error.
+
+### Pasted and invalid values
+
+- [ ] Paste `25,000` and `25 000` into a price field: both are read as 25000
+      and no crash or raw browser error appears.
+- [ ] Paste `abc` and `1.5` into a price field: a clear server message appears
+      instead of a crash.
+- [ ] On a trip with a full-truck price, offer or request more than that
+      price: the existing full-truck cap refuses it with the clear message and
+      the cap still works.
+
+### Weight, capacity and year
+
+- [ ] Post a load with a weight of `1`, `1200` and `999999`: all are accepted
+      as whole kg.
+- [ ] Add or edit a truck with a capacity of `1`, `5000` and `60000`: all are
+      accepted; `60001` is refused with a clear message.
+- [ ] Add or edit a truck with a year of `1980`, `2018` and `2100`: all are
+      accepted; `1979` and `2101` are refused with a clear message.
+- [ ] The demo weight field accepts `1200` and shows no browser error.
+- [ ] The price, weight, capacity and year inputs open the number keyboard on
+      a phone (`inputMode="numeric"`).
+
+
+## Responsiveness (whole app)
+
+Run the automatic check first: `npm run build`, `npm start`, then
+`npm run check:overflow` (Playwright with Edge or Chrome; set `PW_CHANNEL` if
+needed). It opens `/`, `/demo`, `/login` and `/signup` at 320, 375, 768, 1024
+and 1440px, injects a 300-character message, a UUID and a long email into the
+message component, a card and a badge, and fails if the page scrolls sideways.
+
+Manual checklist, repeated at **320px, 375px, 768px and 1280px**:
+
+- [ ] As a **farmer**, open Overview, My loads, the load detail (Find trucks),
+      Requests and Shipments.
+- [ ] As a **truck owner**, open Overview, My trucks, Trips, Requests and
+      Shipments.
+- [ ] As an **admin**, open Overview, Shipments, one shipment detail, Disputes
+      and Log.
+- [ ] Open the public landing page, the demo, login and signup.
+- [ ] Trigger a long error message (for example accept a request that cannot
+      be booked, or paste a long invalid value into a form). The full message
+      wraps inside its card and the page still does not scroll sideways.
+- [ ] Long unbroken text (a plate number, a UUID, an email, a reference code,
+      a description or a URL) wraps instead of pushing the page wider.
+- [ ] The admin tables scroll inside their own container, never the page.
+- [ ] The Leaflet maps fit the screen and keep a usable height.
+- [ ] The nav and its mobile menu, the dashboard sidebar/tab bar and the Edit
+      profile modal never run off the screen; buttons and inputs are easy to
+      tap (at least 44px) on a phone.

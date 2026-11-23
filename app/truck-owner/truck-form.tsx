@@ -2,22 +2,54 @@
 
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { addTruck } from '@/lib/actions/trucks'
+import { PendingSubmitButton } from '@/app/components/pending-submit-button'
+import {
+  CAPACITY_INPUT_PROPS,
+  YEAR_INPUT_PROPS,
+} from '@/lib/forms/number-props'
 import type { LoadType } from '@/lib/queries/load-types'
 import { VEHICLE_TYPES } from '@/lib/trucks/validate'
 
 const initialState: ActionState = { error: null }
 
 export function TruckForm({ loadTypes }: { loadTypes: LoadType[] }) {
+  const router = useRouter()
   const [state, formAction, pending] = useActionState(addTruck, initialState)
+  const submitLock = useRef(false)
+  const lastSavedMessage = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!pending) submitLock.current = false
+  }, [pending])
+
+  // Leave the form after a successful save, so a refresh is a plain GET and
+  // cannot add the same truck again.
+  useEffect(() => {
+    if (!state.message || state.message === lastSavedMessage.current) return
+
+    lastSavedMessage.current = state.message
+    router.replace('/truck-owner/trucks')
+  }, [state.message, router])
+
+  function guardSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (submitLock.current) {
+      event.preventDefault()
+      return
+    }
+
+    submitLock.current = true
+  }
 
   return (
-    <form action={formAction} className="form">
-      {state.error ? <div className="alert alert--error">{state.error}</div> : null}
+    <form action={formAction} className="form" onSubmit={guardSubmit}>
+      {state.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
       {state.message ? (
-        <div className="alert alert--success">{state.message}</div>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
 
       <div className="grid-2">
@@ -32,7 +64,9 @@ export function TruckForm({ loadTypes }: { loadTypes: LoadType[] }) {
             required
           />
           {state.fieldErrors?.plate_number ? (
-            <p className="field-error">{state.fieldErrors.plate_number}</p>
+            <FormMessage kind="error" compact>
+              {state.fieldErrors.plate_number}
+            </FormMessage>
           ) : (
             <p className="meta">5 to 12 letters, digits, spaces or dashes.</p>
           )}
@@ -43,15 +77,14 @@ export function TruckForm({ loadTypes }: { loadTypes: LoadType[] }) {
           <input
             id="capacity_kg"
             name="capacity_kg"
-            type="number"
-            min={1}
-            max={60000}
-            step={1}
+            {...CAPACITY_INPUT_PROPS}
             placeholder="5000"
             required
           />
           {state.fieldErrors?.capacity_kg ? (
-            <p className="field-error">{state.fieldErrors.capacity_kg}</p>
+            <FormMessage kind="error" compact>
+              {state.fieldErrors.capacity_kg}
+            </FormMessage>
           ) : null}
         </div>
 
@@ -82,14 +115,13 @@ export function TruckForm({ loadTypes }: { loadTypes: LoadType[] }) {
           <input
             id="year"
             name="year"
-            type="number"
-            min={1980}
-            max={2100}
-            step={1}
+            {...YEAR_INPUT_PROPS}
             placeholder="2018"
           />
           {state.fieldErrors?.year ? (
-            <p className="field-error">{state.fieldErrors.year}</p>
+            <FormMessage kind="error" compact>
+              {state.fieldErrors.year}
+            </FormMessage>
           ) : null}
         </div>
       </div>
@@ -114,13 +146,13 @@ export function TruckForm({ loadTypes }: { loadTypes: LoadType[] }) {
           })}
         </div>
         {state.fieldErrors?.load_type_ids ? (
-          <p className="field-error">{state.fieldErrors.load_type_ids}</p>
+          <FormMessage kind="error" compact>
+            {state.fieldErrors.load_type_ids}
+          </FormMessage>
         ) : null}
       </fieldset>
 
-      <button className="button" type="submit" disabled={pending}>
-        {pending ? 'Adding truck...' : 'Add truck'}
-      </button>
+      <PendingSubmitButton idleLabel="Add truck" />
     </form>
   )
 }

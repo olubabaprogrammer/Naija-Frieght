@@ -1,6 +1,7 @@
 // Paystack callback page: confirms a payment and tells the farmer what happened.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { getCurrentProfile } from '@/lib/auth/session'
 import { markPaid } from '@/lib/payments/ledger'
 import { verifyTransaction } from '@/lib/payments/paystack'
@@ -36,10 +37,10 @@ export default async function PaymentCallbackPage({
         <section className="section">
           <h1>Payment could not be confirmed</h1>
 
-          <div className="alert alert--error">
+          <FormMessage kind="error">
             The payment link did not carry a reference, so there is nothing to
             confirm. If you were charged, please contact us with the details.
-          </div>
+          </FormMessage>
 
           <Link className="button" href="/dashboard">
             Back to the dashboard
@@ -111,11 +112,9 @@ export default async function PaymentCallbackPage({
       <section className="section">
         <h1>{outcome.title}</h1>
 
-        <div
-          className={outcome.ok ? 'alert alert--success' : 'alert alert--error'}
-        >
+        <FormMessage kind={outcome.ok ? 'success' : 'error'}>
           {outcome.message}
-        </div>
+        </FormMessage>
 
         <p className="meta">Reference: {reference}</p>
 

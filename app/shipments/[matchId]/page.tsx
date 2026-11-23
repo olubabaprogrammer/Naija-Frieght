@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { DriverCard } from '@/app/components/driver-card'
+import { FormMessage } from '@/app/components/form-message'
 import { ContactLine } from '@/app/marketplace/contact-line'
 import { StoredPriceBreakdown } from '@/app/components/price-quote'
 import { RouteMapClient } from '@/app/components/route-map-client'
@@ -88,11 +89,11 @@ export default async function ShipmentPage({
           <Link href="/dashboard">Back to my dashboard</Link>
         </header>
 
-        <div className="alert alert--error">
+        <FormMessage kind="error">
           {errors.length > 0
             ? errors.join(' ')
             : 'This shipment was not found, or it does not belong to you.'}
-        </div>
+        </FormMessage>
       </main>
     )
   }
@@ -135,7 +136,7 @@ export default async function ShipmentPage({
       </header>
 
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <ShipmentLiveUpdates matchId={match.id} />
@@ -264,16 +265,16 @@ export default async function ShipmentPage({
         <h2>What you can do</h2>
 
         {disputed ? (
-          <p className="alert alert--error">
+          <FormMessage kind="error">
             Under review: the farmer reported a problem on this shipment, so the
             payment is disputed and the shipment is on hold.
-          </p>
+          </FormMessage>
         ) : null}
 
         {paymentState.payout_status === 'released' ? (
-          <p className="alert alert--success">
+          <FormMessage kind="success">
             Payment released to truck owner.
-          </p>
+          </FormMessage>
         ) : null}
 
         {role === 'truck_owner' ? (

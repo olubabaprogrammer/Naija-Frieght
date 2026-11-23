@@ -4,8 +4,10 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { requestTruckForLoad } from '@/lib/actions/marketplace'
+import { MONEY_INPUT_PROPS } from '@/lib/forms/number-props'
 import { formatNaira } from '@/lib/format'
 import type { Quote } from '@/lib/pricing/share'
 
@@ -44,9 +46,7 @@ export function MarketplaceRequestForm({
             className="price-input"
             id={`marketplace-price-${tripId}`}
             name="offered_price"
-            type="number"
-            min={1}
-            step={100}
+            {...MONEY_INPUT_PROPS}
             placeholder="50000"
           />
         </>
@@ -56,9 +56,11 @@ export function MarketplaceRequestForm({
         {pending ? 'Sending...' : 'Request this truck'}
       </button>
 
-      {state.error ? <span className="form-error">{state.error}</span> : null}
+      {state.error ? (
+        <FormMessage kind="error">{state.error}</FormMessage>
+      ) : null}
       {state.message ? (
-        <span className="form-success">{state.message}</span>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
     </form>
   )

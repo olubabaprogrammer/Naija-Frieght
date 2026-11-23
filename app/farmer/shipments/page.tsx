@@ -1,6 +1,7 @@
 // The farmer's shipments: every paid shipment with its stage, its payout state and the track link.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatKobo } from '@/lib/format'
 import { getFarmerRequests } from '@/lib/queries/matches'
@@ -64,7 +65,7 @@ export default async function FarmerShipmentsPage() {
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">

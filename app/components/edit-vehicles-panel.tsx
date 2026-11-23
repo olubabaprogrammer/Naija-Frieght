@@ -5,6 +5,7 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { addTruck, deleteTruck, saveTruckDetails } from '@/lib/actions/trucks'
 import type { EditorTruck } from '@/lib/queries/profile-editor'
@@ -14,6 +15,10 @@ import {
   type TruckChangeRules,
 } from '@/lib/trucks/change-rules'
 import { formatNumber } from '@/lib/format'
+import {
+  CAPACITY_INPUT_PROPS,
+  YEAR_INPUT_PROPS,
+} from '@/lib/forms/number-props'
 import { VEHICLE_TYPES } from '@/lib/trucks/validate'
 
 const initialState: ActionState = { error: null }
@@ -192,10 +197,10 @@ export function EditVehiclesPanel({
           <h3>Edit {selectedTruck.plate_number}</h3>
 
           {saveState.error ? (
-            <div className="alert alert--error">{saveState.error}</div>
+            <FormMessage kind="error">{saveState.error}</FormMessage>
           ) : null}
           {saveState.message ? (
-            <div className="alert alert--success">{saveState.message}</div>
+            <FormMessage kind="success">{saveState.message}</FormMessage>
           ) : null}
 
           <input type="hidden" name="truck_id" value={selectedTruck.id} />
@@ -272,10 +277,10 @@ function AddVehicleForm({
       <h3>Add a vehicle</h3>
 
       {state.error ? (
-        <div className="alert alert--error">{state.error}</div>
+        <FormMessage kind="error">{state.error}</FormMessage>
       ) : null}
       {state.message ? (
-        <div className="alert alert--success">{state.message}</div>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
 
       <TruckFields
@@ -326,13 +331,17 @@ function DeleteVehicle({
       <h3>Delete this vehicle</h3>
 
       {state.error ? (
-        <div className="alert alert--error">{state.error}</div>
+        <FormMessage kind="error">{state.error}</FormMessage>
       ) : null}
       {state.message ? (
-        <div className="alert alert--success">{state.message}</div>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
 
-      {disabled && reason ? <p className="field-error">{reason}</p> : null}
+      {disabled && reason ? (
+        <FormMessage kind="warning" compact>
+          {reason}
+        </FormMessage>
+      ) : null}
 
       {!confirm ? (
         <button
@@ -443,7 +452,9 @@ function TruckFields({
             />
           ) : null}
           {errors.plate_number ? (
-            <p className="field-error">{errors.plate_number}</p>
+            <FormMessage kind="error" compact>
+              {errors.plate_number}
+            </FormMessage>
           ) : plateDisabled && plateReason ? (
             <p className="field-hint">{plateReason}</p>
           ) : (
@@ -456,10 +467,7 @@ function TruckFields({
           <input
             id={`${idPrefix}_capacity_kg`}
             name="capacity_kg"
-            type="number"
-            min={1}
-            max={60000}
-            step={1}
+            {...CAPACITY_INPUT_PROPS}
             placeholder="5000"
             value={values.capacity_kg}
             onChange={(event) => setField('capacity_kg', event.target.value)}
@@ -475,7 +483,9 @@ function TruckFields({
             />
           ) : null}
           {errors.capacity_kg ? (
-            <p className="field-error">{errors.capacity_kg}</p>
+            <FormMessage kind="error" compact>
+              {errors.capacity_kg}
+            </FormMessage>
           ) : capacityReason ? (
             <p className="field-hint">{capacityReason}</p>
           ) : (
@@ -500,7 +510,9 @@ function TruckFields({
             ))}
           </select>
           {errors.vehicle_type ? (
-            <p className="field-error">{errors.vehicle_type}</p>
+            <FormMessage kind="error" compact>
+              {errors.vehicle_type}
+            </FormMessage>
           ) : null}
         </div>
 
@@ -521,16 +533,17 @@ function TruckFields({
           <input
             id={`${idPrefix}_year`}
             name="year"
-            type="number"
-            min={1980}
-            max={2100}
-            step={1}
+            {...YEAR_INPUT_PROPS}
             placeholder="2018"
             value={values.year}
             onChange={(event) => setField('year', event.target.value)}
             aria-invalid={errors.year ? true : undefined}
           />
-          {errors.year ? <p className="field-error">{errors.year}</p> : null}
+          {errors.year ? (
+            <FormMessage kind="error" compact>
+              {errors.year}
+            </FormMessage>
+          ) : null}
         </div>
       </div>
 
@@ -579,7 +592,9 @@ function TruckFields({
         )}
 
         {errors.load_type_ids ? (
-          <p className="field-error">{errors.load_type_ids}</p>
+          <FormMessage kind="error" compact>
+            {errors.load_type_ids}
+          </FormMessage>
         ) : loadTypesReason ? (
           <p className="field-hint">{loadTypesReason}</p>
         ) : lockedLoadTypeNames.length > 0 ? (

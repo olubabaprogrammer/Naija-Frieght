@@ -5,6 +5,7 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { updateProfileDetails } from '@/lib/actions/profile'
 import { avatarPublicUrl, initials } from '@/lib/avatar/path'
@@ -151,9 +152,9 @@ export function EditProfilePanel({
       encType="multipart/form-data"
       onChange={onDirty}
     >
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
       {state.message ? (
-        <div className="alert alert--success">{state.message}</div>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
 
       <div className="edit-profile-panel__photo">
@@ -198,7 +199,9 @@ export function EditProfilePanel({
             Remove photo
           </button>
           {fieldErrors.avatar ? (
-            <p className="field-error">{fieldErrors.avatar}</p>
+            <FormMessage kind="error" compact>
+              {fieldErrors.avatar}
+            </FormMessage>
           ) : null}
         </div>
 
@@ -229,9 +232,9 @@ export function EditProfilePanel({
             }
           />
           {fieldErrors.full_name ? (
-            <p className="field-error" id="edit_full_name_error">
+            <FormMessage kind="error" compact id="edit_full_name_error">
               {fieldErrors.full_name}
-            </p>
+            </FormMessage>
           ) : (
             <p className="meta">Between 2 and 60 characters.</p>
           )}
@@ -257,9 +260,9 @@ export function EditProfilePanel({
             }
           />
           {fieldErrors.phone ? (
-            <p className="field-error" id="edit_phone_error">
+            <FormMessage kind="error" compact id="edit_phone_error">
               {fieldErrors.phone}
-            </p>
+            </FormMessage>
           ) : (
             <p className="meta" id="edit_phone_help">
               Digits, spaces, + and - only.
@@ -290,9 +293,9 @@ export function EditProfilePanel({
             ))}
           </select>
           {fieldErrors.home_state ? (
-            <p className="field-error" id="edit_home_state_error">
+            <FormMessage kind="error" compact id="edit_home_state_error">
               {fieldErrors.home_state}
-            </p>
+            </FormMessage>
           ) : null}
         </div>
 
@@ -314,9 +317,9 @@ export function EditProfilePanel({
             }
           />
           {fieldErrors.business_name ? (
-            <p className="field-error" id="edit_business_name_error">
+            <FormMessage kind="error" compact id="edit_business_name_error">
               {fieldErrors.business_name}
-            </p>
+            </FormMessage>
           ) : (
             <p className="meta">Optional, up to 80 characters.</p>
           )}
@@ -340,9 +343,9 @@ export function EditProfilePanel({
           aria-describedby={fieldErrors.bio ? 'edit_bio_error' : 'edit_bio_help'}
         />
         {fieldErrors.bio ? (
-          <p className="field-error" id="edit_bio_error">
+          <FormMessage kind="error" compact id="edit_bio_error">
             {fieldErrors.bio}
-          </p>
+          </FormMessage>
         ) : null}
         <p className="meta" id="edit_bio_help">
           {bio.length}/200 characters

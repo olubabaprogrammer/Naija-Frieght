@@ -1,6 +1,7 @@
 // The post-a-trip page: the existing trip form with the via states and the full-truck price.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { getOwnerTrucks } from '@/lib/queries/trucks'
 import { TripForm } from '../../trip-form'
@@ -13,7 +14,7 @@ export default async function NewTripPage() {
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <div className="dashboard-section-head">

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { DriverCard } from '@/app/components/driver-card'
 import { FillMeter } from '@/app/components/fill-meter'
+import { FormMessage } from '@/app/components/form-message'
 import { PriceQuote } from '@/app/components/price-quote'
 import { requireProfile } from '@/lib/dashboard'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
@@ -54,11 +55,11 @@ export default async function FarmerLoadPage({
         </header>
 
         {errors.length > 0 ? (
-          <div className="alert alert--error">{errors.join(' ')}</div>
+          <FormMessage kind="error">{errors.join(' ')}</FormMessage>
         ) : (
-          <div className="alert alert--error">
+          <FormMessage kind="error">
             This load was not found, or it does not belong to you.
-          </div>
+          </FormMessage>
         )}
       </div>
     )
@@ -144,7 +145,7 @@ export default async function FarmerLoadPage({
       </header>
 
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">

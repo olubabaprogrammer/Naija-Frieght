@@ -3,6 +3,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import { signup } from '@/lib/auth/actions'
 import type { ActionState } from '@/lib/auth/types'
 
@@ -13,9 +14,9 @@ export function SignupForm() {
 
   return (
     <form action={formAction} className="form">
-      {state.error ? <div className="alert alert--error">{state.error}</div> : null}
+      {state.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
       {state.message ? (
-        <div className="alert alert--success">{state.message}</div>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
 
       <div className="field">
@@ -45,8 +46,8 @@ export function SignupForm() {
         />
       </div>
 
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend style={{ padding: 0 }}>I am a</legend>
+      <fieldset className="field fieldset--plain">
+        <legend className="fieldset__legend--plain">I am a</legend>
         <div className="role-options">
           <label className="role-option" htmlFor="role_farmer">
             <input

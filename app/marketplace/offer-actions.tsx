@@ -3,6 +3,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { acceptOffer, declineOffer } from '@/lib/actions/marketplace'
 
@@ -42,8 +43,8 @@ export function OfferActions({ matchId }: { matchId: string }) {
         </button>
       </form>
 
-      {error ? <span className="form-error">{error}</span> : null}
-      {message ? <span className="form-success">{message}</span> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
+      {message ? <FormMessage kind="success">{message}</FormMessage> : null}
     </div>
   )
 }

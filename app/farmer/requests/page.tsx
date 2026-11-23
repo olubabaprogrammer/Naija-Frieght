@@ -2,6 +2,7 @@
 // truck owners, with their status, quote, contact, payment and buttons.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { CancelMatchButton } from '@/app/marketplace/cancel-match-button'
 import { ContactLine } from '@/app/marketplace/contact-line'
 import { FitBadges } from '@/app/marketplace/fit-badges'
@@ -94,7 +95,7 @@ export default async function FarmerRequestsPage() {
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       {incomingOffers.length > 0 ? (

@@ -1,6 +1,7 @@
 // The list of every shipment of the app, with the filters, the search and the paging.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireAdmin } from '@/lib/admin/access'
 import { formatDateTime, formatKobo, formatNaira } from '@/lib/format'
 import { getAdminShipments } from '@/lib/queries/admin'
@@ -49,7 +50,7 @@ export default async function AdminShipmentsPage({
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <h2>Shipments</h2>

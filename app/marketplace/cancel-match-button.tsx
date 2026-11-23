@@ -3,6 +3,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { cancelMatch } from '@/lib/actions/marketplace'
 
@@ -31,9 +32,11 @@ export function CancelMatchButton({
         {pending ? 'Cancelling...' : label}
       </button>
 
-      {state.error ? <span className="form-error">{state.error}</span> : null}
+      {state.error ? (
+        <FormMessage kind="error">{state.error}</FormMessage>
+      ) : null}
       {state.message ? (
-        <span className="form-success">{state.message}</span>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
     </form>
   )

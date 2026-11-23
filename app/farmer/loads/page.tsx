@@ -1,6 +1,7 @@
 // The farmer's loads: the list with a status filter, the find-trucks link, cancel and the post button.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatDate, formatNumber } from '@/lib/format'
 import { getFarmerLoads } from '@/lib/queries/loads'
@@ -40,7 +41,7 @@ export default async function FarmerLoadsPage({
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <div className="dashboard-section-head">

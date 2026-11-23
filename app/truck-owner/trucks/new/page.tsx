@@ -1,6 +1,7 @@
 // The add-a-truck page: the existing truck form, opened from the fleet list and the overview.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { getLoadTypes } from '@/lib/queries/load-types'
 import { TruckForm } from '../../truck-form'
@@ -14,7 +15,7 @@ export default async function NewTruckPage() {
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <div className="dashboard-section-head">

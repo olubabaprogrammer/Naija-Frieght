@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { FillMeter } from '@/app/components/fill-meter'
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatDateTime, formatNaira, formatNumber } from '@/lib/format'
 import { getOwnerRequests } from '@/lib/queries/matches'
@@ -72,7 +73,7 @@ export default async function TruckOwnerTripsPage({
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">

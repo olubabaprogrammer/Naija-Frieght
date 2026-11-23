@@ -1,6 +1,7 @@
 // The truck owner's requests: all requests on their trips with status badges, load details, quotes and accept or decline.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { CancelMatchButton } from '@/app/marketplace/cancel-match-button'
 import { ContactLine } from '@/app/marketplace/contact-line'
 import { PriceQuote } from '@/app/components/price-quote'
@@ -87,7 +88,7 @@ export default async function TruckOwnerRequestsPage() {
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">

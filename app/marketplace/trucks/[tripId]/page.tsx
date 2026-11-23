@@ -3,6 +3,7 @@
 
 import Link from 'next/link'
 import { FillMeter } from '@/app/components/fill-meter'
+import { FormMessage } from '@/app/components/form-message'
 import { RouteMapClient } from '@/app/components/route-map-client'
 import { requireProfile } from '@/lib/dashboard'
 import {
@@ -48,10 +49,10 @@ export default async function MarketplaceTruckPage({
   if (!trip) {
     return (
       <section className="section">
-        <div className="alert alert--error">
+        <FormMessage kind="error">
           {tripResult.error ??
             'This truck is not open any more, or it was not found.'}
-        </div>
+        </FormMessage>
         <Link className="button button--secondary" href="/marketplace/trucks">
           Back to the trucks
         </Link>
@@ -105,7 +106,7 @@ export default async function MarketplaceTruckPage({
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">
@@ -247,39 +248,39 @@ export default async function MarketplaceTruckPage({
                 <FitBadges fit={fit} />
 
                 {fit.blocking.includes('load_type') ? (
-                  <p className="alert alert--error">
+                  <FormMessage kind="error">
                     This truck does not carry this load type. You may still ask,
                     but the owner cannot accept an impossible load.
-                  </p>
+                  </FormMessage>
                 ) : null}
 
                 {fit.blocking.includes('capacity') ? (
-                  <p className="alert alert--error">
+                  <FormMessage kind="error">
                     This load is heavier than the space left on the truck. You
                     may still ask, but the owner cannot accept an impossible
                     load.
-                  </p>
+                  </FormMessage>
                 ) : null}
 
                 {fit.warnings.includes('route') ? (
-                  <p className="alert alert--warning">
+                  <FormMessage kind="warning">
                     This truck&apos;s route does not cover your load; the driver
                     may decline.
-                  </p>
+                  </FormMessage>
                 ) : null}
 
                 {fit.warnings.includes('deadline') ? (
-                  <p className="alert alert--warning">
+                  <FormMessage kind="warning">
                     The truck leaves after the deadline of your load; the driver
                     may decline.
-                  </p>
+                  </FormMessage>
                 ) : null}
 
                 {fit.warnings.includes('mixing') ? (
-                  <p className="alert alert--warning">
+                  <FormMessage kind="warning">
                     This load cannot travel with what is already booked, so the
                     driver cannot accept it.
-                  </p>
+                  </FormMessage>
                 ) : null}
               </>
             ) : null}

@@ -1,6 +1,7 @@
 // One shipment in the admin area: both parties, the payment, the timeline and the resolution of a dispute.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { StoredPriceBreakdown } from '@/app/components/price-quote'
 import { RouteMapClient } from '@/app/components/route-map-client'
 import { ShipmentTimeline } from '@/app/components/shipment-timeline'
@@ -42,7 +43,7 @@ export default async function AdminShipmentPage({
         <h2>Shipment not found</h2>
 
         {errors.length > 0 ? (
-          <div className="alert alert--error">{errors.join(' ')}</div>
+          <FormMessage kind="error">{errors.join(' ')}</FormMessage>
         ) : (
           <p className="empty">This shipment was not found.</p>
         )}
@@ -66,7 +67,7 @@ export default async function AdminShipmentPage({
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">
@@ -178,10 +179,10 @@ export default async function AdminShipmentPage({
         <section className="section">
           <h2>Resolve the dispute</h2>
 
-          <p className="alert alert--error">
+          <FormMessage kind="error">
             The farmer reported a problem on this shipment, so the payment is
             disputed and the money is on hold.
-          </p>
+          </FormMessage>
 
           {shipment.dispute_note ? (
             <div className="details">
@@ -199,14 +200,14 @@ export default async function AdminShipmentPage({
         <section className="section">
           <h2>The result</h2>
 
-          <p className="alert alert--success">
+          <FormMessage kind="success">
             The dispute was resolved: the payment was released to the truck
             owner
             {shipment.payment.released_at
               ? ` on ${formatDateTime(shipment.payment.released_at)}`
               : ''}
             .
-          </p>
+          </FormMessage>
         </section>
       ) : null}
 
@@ -214,9 +215,9 @@ export default async function AdminShipmentPage({
         <section className="section">
           <h2>The result</h2>
 
-          <p className="alert alert--success">
+          <FormMessage kind="success">
             The dispute was resolved: the farmer was refunded.
-          </p>
+          </FormMessage>
         </section>
       ) : null}
 

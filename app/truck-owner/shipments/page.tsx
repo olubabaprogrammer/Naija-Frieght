@@ -1,6 +1,7 @@
 // The truck owner's shipments: the paid shipments with their stage, payout state and the link to update the stage.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatKobo } from '@/lib/format'
 import { getOwnerRequests } from '@/lib/queries/matches'
@@ -69,7 +70,7 @@ export default async function TruckOwnerShipmentsPage() {
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">

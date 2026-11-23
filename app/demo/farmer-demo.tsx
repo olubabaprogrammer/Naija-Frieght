@@ -11,6 +11,7 @@ import { NIGERIAN_STATES } from '@/lib/constants'
 import { buildDemoData, DEMO_LOAD_TYPES } from '@/lib/demo/sample-data'
 import { buildPlan, tripProgress, type DemoPlan } from '@/lib/demo/plan'
 import { formatDateTime, formatNaira, formatNumber } from '@/lib/format'
+import { WEIGHT_INPUT_PROPS } from '@/lib/forms/number-props'
 import type { MatchLoad } from '@/lib/matching/engine'
 import { attachQuotes } from '@/lib/pricing/quote'
 import type { DemoHandoff } from './handoff'
@@ -245,9 +246,7 @@ export function FarmerDemo({
               <label htmlFor="demo-weight">Weight (kg)</label>
               <input
                 id="demo-weight"
-                type="number"
-                min={1}
-                step={1}
+                {...WEIGHT_INPUT_PROPS}
                 value={weight}
                 onChange={(event) => setWeight(event.target.value)}
                 required

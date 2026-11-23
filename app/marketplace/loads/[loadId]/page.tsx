@@ -2,6 +2,7 @@
 // of the truck owner's trips, the price and the offer.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { RouteMapClient } from '@/app/components/route-map-client'
 import { requireProfile } from '@/lib/dashboard'
 import {
@@ -47,10 +48,10 @@ export default async function MarketplaceLoadPage({
   if (!load) {
     return (
       <section className="section">
-        <div className="alert alert--error">
+        <FormMessage kind="error">
           {loadResult.error ??
             'This load is not open any more, or it was not found.'}
-        </div>
+        </FormMessage>
         <Link className="button button--secondary" href="/marketplace/loads">
           Back to the loads
         </Link>
@@ -111,7 +112,7 @@ export default async function MarketplaceLoadPage({
   return (
     <>
       {errors.length > 0 ? (
-        <div className="alert alert--error">{errors.join(' ')}</div>
+        <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
 
       <section className="section">
@@ -241,37 +242,37 @@ export default async function MarketplaceLoadPage({
                 {fit ? <FitBadges fit={fit} /> : null}
 
                 {fit?.blocking.includes('load_type') ? (
-                  <p className="alert alert--error">
+                  <FormMessage kind="error">
                     Your truck does not carry this load type, so you can offer
                     it but the booking will be refused.
-                  </p>
+                  </FormMessage>
                 ) : null}
 
                 {fit?.blocking.includes('capacity') ? (
-                  <p className="alert alert--error">
+                  <FormMessage kind="error">
                     This load is heavier than the space left on your truck, so
                     you can offer it but the booking will be refused.
-                  </p>
+                  </FormMessage>
                 ) : null}
 
                 {fit?.warnings.includes('route') ? (
-                  <p className="alert alert--warning">
+                  <FormMessage kind="warning">
                     Your route does not cover this load; the farmer may decline.
-                  </p>
+                  </FormMessage>
                 ) : null}
 
                 {fit?.warnings.includes('deadline') ? (
-                  <p className="alert alert--warning">
+                  <FormMessage kind="warning">
                     Your truck leaves after the deadline of this load; the
                     farmer may decline.
-                  </p>
+                  </FormMessage>
                 ) : null}
 
                 {fit?.warnings.includes('mixing') ? (
-                  <p className="alert alert--warning">
+                  <FormMessage kind="warning">
                     This load cannot travel with what is already booked, so the
                     booking will be refused.
-                  </p>
+                  </FormMessage>
                 ) : null}
               </>
             ) : null}

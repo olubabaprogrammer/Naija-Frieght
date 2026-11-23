@@ -3,8 +3,10 @@
 'use client'
 
 import { useActionState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { acceptMatch, declineMatch } from '@/lib/actions/matches'
+import { MONEY_INPUT_PROPS } from '@/lib/forms/number-props'
 import { formatNaira } from '@/lib/format'
 import type { Quote } from '@/lib/pricing/share'
 
@@ -53,9 +55,7 @@ export function RequestActions({
               className="price-input"
               id={`price-${matchId}`}
               name="agreed_price"
-              type="number"
-              min={1}
-              step={100}
+              {...MONEY_INPUT_PROPS}
               placeholder="50000"
             />
           </>
@@ -81,8 +81,8 @@ export function RequestActions({
         </button>
       </form>
 
-      {error ? <span className="form-error">{error}</span> : null}
-      {message ? <span className="form-success">{message}</span> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
+      {message ? <FormMessage kind="success">{message}</FormMessage> : null}
     </div>
   )
 }

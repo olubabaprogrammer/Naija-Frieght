@@ -2,9 +2,12 @@
 
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import type { ActionState } from '@/lib/auth/types'
 import { postTrip } from '@/lib/actions/trips'
+import { PendingSubmitButton } from '@/app/components/pending-submit-button'
+import { MONEY_INPUT_PROPS } from '@/lib/forms/number-props'
 import { formatNumber } from '@/lib/format'
 import type { Truck } from '@/lib/queries/trucks'
 import { StateSelect } from '@/app/components/state-select'
@@ -14,12 +17,28 @@ const initialState: ActionState = { error: null }
 
 export function TripForm({ trucks }: { trucks: Truck[] }) {
   const [state, formAction, pending] = useActionState(postTrip, initialState)
+  const submitLock = useRef(false)
+
+  useEffect(() => {
+    if (!pending) submitLock.current = false
+  }, [pending])
+
+  // The ref is synchronous, so a second click is ignored even before React
+  // has rendered the disabled button.
+  function guardSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (submitLock.current) {
+      event.preventDefault()
+      return
+    }
+
+    submitLock.current = true
+  }
 
   return (
-    <form action={formAction} className="form">
-      {state.error ? <div className="alert alert--error">{state.error}</div> : null}
+    <form action={formAction} className="form" onSubmit={guardSubmit}>
+      {state.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
       {state.message ? (
-        <div className="alert alert--success">{state.message}</div>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
 
       <div className="field">
@@ -51,9 +70,7 @@ export function TripForm({ trucks }: { trucks: Truck[] }) {
         <input
           id="full_truck_price"
           name="full_truck_price"
-          type="number"
-          min={1}
-          step={100}
+          {...MONEY_INPUT_PROPS}
           placeholder="150000"
         />
         <p className="meta">
@@ -69,9 +86,7 @@ export function TripForm({ trucks }: { trucks: Truck[] }) {
         label="States passed through"
       />
 
-      <button className="button" type="submit" disabled={pending}>
-        {pending ? 'Posting trip...' : 'Post trip'}
-      </button>
+      <PendingSubmitButton idleLabel="Post trip" />
     </form>
   )
 }

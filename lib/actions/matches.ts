@@ -4,7 +4,12 @@
 
 import { revalidatePath } from 'next/cache'
 import type { ActionState } from '@/lib/auth/types'
-import { databaseErrorMessage, parsePositiveNumber } from '@/lib/actions/helpers'
+import { databaseErrorMessage } from '@/lib/actions/helpers'
+import {
+  MAX_PRICE_NAIRA,
+  MIN_PRICE_NAIRA,
+  parseOptionalNumberInRange,
+} from '@/lib/forms/number-props'
 import { requireProfile } from '@/lib/dashboard'
 import { quoteForLoad, type MatchQuote } from '@/lib/pricing/quote'
 import { createClient } from '@/lib/supabase/server'
@@ -19,7 +24,12 @@ export async function requestMatch(
   const loadId = String(formData.get('load_id') ?? '').trim()
   const tripId = String(formData.get('trip_id') ?? '').trim()
   const priceRaw = String(formData.get('offered_price') ?? '').trim()
-  const price = priceRaw === '' ? null : parsePositiveNumber(priceRaw)
+  const priceResult = parseOptionalNumberInRange(priceRaw, {
+    min: MIN_PRICE_NAIRA,
+    max: MAX_PRICE_NAIRA,
+    label: 'The offered price',
+  })
+  const price = priceResult.ok ? priceResult.value : null
 
   if (!loadId) {
     return { error: 'No load was selected.' }
@@ -29,8 +39,8 @@ export async function requestMatch(
     return { error: 'No truck was selected.' }
   }
 
-  if (priceRaw !== '' && price === null) {
-    return { error: 'The offered price must be a positive number of naira.' }
+  if (!priceResult.ok) {
+    return { error: priceResult.error }
   }
 
   const { data: loads, error: loadError } = await supabase
@@ -139,10 +149,15 @@ export async function acceptMatch(
   // The truck owner may agree a price for the trip. When they do not, the
   // price the farmer offered is used.
   const priceRaw = String(formData.get('agreed_price') ?? '').trim()
-  const price = priceRaw === '' ? null : parsePositiveNumber(priceRaw)
+  const priceResult = parseOptionalNumberInRange(priceRaw, {
+    min: MIN_PRICE_NAIRA,
+    max: MAX_PRICE_NAIRA,
+    label: 'The agreed price',
+  })
+  const price = priceResult.ok ? priceResult.value : null
 
-  if (priceRaw !== '' && price === null) {
-    return { error: 'The agreed price must be a positive number of naira.' }
+  if (!priceResult.ok) {
+    return { error: priceResult.error }
   }
 
   // A trip with a full-truck price has a system quote: the price is worked

@@ -1,6 +1,7 @@
 // Truck owner overview: the welcome, the stat cards, what needs action and the latest activity.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { MyProfile } from '@/app/components/my-profile'
 import { requireProfile } from '@/lib/dashboard'
 import { formatDateTime } from '@/lib/format'
@@ -44,7 +45,7 @@ export default async function TruckOwnerOverviewPage() {
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section dashboard-welcome">
         <div>

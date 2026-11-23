@@ -3,6 +3,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { FormMessage } from '@/app/components/form-message'
 import { resolveDispute } from '@/lib/actions/admin'
 import type { ActionState } from '@/lib/auth/types'
 
@@ -23,9 +24,9 @@ export function ResolveDisputeForm({ matchId }: { matchId: string }) {
     <form action={formAction} className="form">
       <input name="match_id" type="hidden" value={matchId} />
 
-      {state.error ? <div className="alert alert--error">{state.error}</div> : null}
+      {state.error ? <FormMessage kind="error">{state.error}</FormMessage> : null}
       {state.message ? (
-        <div className="alert alert--success">{state.message}</div>
+        <FormMessage kind="success">{state.message}</FormMessage>
       ) : null}
 
       <fieldset className="fieldset">

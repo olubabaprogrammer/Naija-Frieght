@@ -1,6 +1,7 @@
 // The admin overview: the numbers of the whole app and the open disputes.
 
 import Link from 'next/link'
+import { FormMessage } from '@/app/components/form-message'
 import { requireAdmin } from '@/lib/admin/access'
 import { summarizeOverview } from '@/lib/admin/summary'
 import { getAdminOverview } from '@/lib/queries/admin'
@@ -15,7 +16,7 @@ export default async function AdminOverviewPage() {
 
   return (
     <>
-      {error ? <div className="alert alert--error">{error}</div> : null}
+      {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <h2>At a glance</h2>

@@ -1,6 +1,7 @@
 // The signed-in user's profile card and the Edit profile dialog. Both the
 // farmer and the truck owner dashboards use this component.
 
+import { FormMessage } from '@/app/components/form-message'
 import { avatarPublicUrl } from '@/lib/avatar/path'
 import type { Profile } from '@/lib/dashboard'
 import { displayName } from '@/lib/profile/display-name'
@@ -58,7 +59,7 @@ export async function MyProfile({
       <p className="meta">{description}</p>
 
       {editorError ? (
-        <div className="alert alert--error">{editorError}</div>
+        <FormMessage kind="error">{editorError}</FormMessage>
       ) : null}
 
       <ProfileCard

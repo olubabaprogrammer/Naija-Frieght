@@ -1,5 +1,13 @@
 // Pure validation of the truck fields, shared by the add and edit forms and their server actions.
 
+import {
+  MAX_CAPACITY_KG,
+  MAX_VEHICLE_YEAR,
+  MIN_VEHICLE_YEAR,
+  parseNumberInRange,
+  parseOptionalNumberInRange,
+} from '@/lib/forms/number-props'
+
 export const VEHICLE_TYPES = [
   { value: 'pickup', label: 'Pickup' },
   { value: 'box_truck', label: 'Box truck' },
@@ -16,9 +24,9 @@ export const VEHICLE_TYPE_VALUES: readonly VehicleType[] = VEHICLE_TYPES.map(
   (type) => type.value,
 )
 
-export const MAX_TRUCK_CAPACITY_KG = 60000
-export const MIN_TRUCK_YEAR = 1980
-export const MAX_TRUCK_YEAR = 2100
+export const MAX_TRUCK_CAPACITY_KG = MAX_CAPACITY_KG
+export const MIN_TRUCK_YEAR = MIN_VEHICLE_YEAR
+export const MAX_TRUCK_YEAR = MAX_VEHICLE_YEAR
 export const MIN_TRUCK_PLATE_LENGTH = 5
 export const MAX_TRUCK_PLATE_LENGTH = 12
 
@@ -80,18 +88,16 @@ export function validateTruck(input: TruckInput): TruckValidation {
     errors.plate_number = `Use 5 to ${MAX_TRUCK_PLATE_LENGTH} letters, digits, spaces or dashes.`
   }
 
-  const capacityRaw =
-    typeof input.capacity_kg === 'number'
-      ? input.capacity_kg
-      : Number(input.capacity_kg.trim())
-  const capacity = Math.round(capacityRaw)
+  const capacityResult = parseNumberInRange(String(input.capacity_kg), {
+    min: 1,
+    max: MAX_TRUCK_CAPACITY_KG,
+    label: 'Capacity',
+    round: true,
+  })
+  const capacity = capacityResult.ok ? capacityResult.value : 0
 
-  if (
-    !Number.isFinite(capacityRaw) ||
-    capacityRaw <= 0 ||
-    capacityRaw > MAX_TRUCK_CAPACITY_KG
-  ) {
-    errors.capacity_kg = `Capacity must be a whole number between 1 and ${MAX_TRUCK_CAPACITY_KG.toLocaleString('en-NG')} kg.`
+  if (!capacityResult.ok) {
+    errors.capacity_kg = `${capacityResult.error} It is measured in kg.`
   }
 
   const vehicleTypeRaw = (input.vehicle_type ?? '').trim()
@@ -111,20 +117,15 @@ export function validateTruck(input: TruckInput): TruckValidation {
     input.year === null || input.year === undefined
       ? ''
       : String(input.year).trim()
-  let year: number | null = null
+  const yearResult = parseOptionalNumberInRange(yearRaw, {
+    min: MIN_TRUCK_YEAR,
+    max: MAX_TRUCK_YEAR,
+    label: 'The year',
+  })
+  const year = yearResult.ok ? yearResult.value : null
 
-  if (yearRaw !== '') {
-    const parsed = Number(yearRaw)
-
-    if (
-      !Number.isInteger(parsed) ||
-      parsed < MIN_TRUCK_YEAR ||
-      parsed > MAX_TRUCK_YEAR
-    ) {
-      errors.year = `The year must be a whole number between ${MIN_TRUCK_YEAR} and ${MAX_TRUCK_YEAR}.`
-    } else {
-      year = parsed
-    }
+  if (!yearResult.ok) {
+    errors.year = yearResult.error
   }
 
   const loadTypeIds = Array.from(
