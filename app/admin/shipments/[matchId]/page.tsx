@@ -204,7 +204,7 @@ export default async function AdminShipmentPage({
           <FormMessage kind="success">
             {actions.length > 0
               ? 'The dispute was resolved: the payout to the truck owner was approved'
-              : 'The farmer confirmed the delivery, so the payout to the truck owner was approved'}
+              : 'The delivery was confirmed, so the payout to the truck owner was approved'}
             {shipment.payment.released_at
               ? ` on ${formatDateTime(shipment.payment.released_at)}`
               : ''}

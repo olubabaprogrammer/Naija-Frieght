@@ -354,6 +354,22 @@ styling.
     trip is also left alone and skips the plate index. Nothing with a match or
     a trip is ever deleted. The migration is safe to run again.
 
+14. `014_auto_approve_payouts.sql` — approves the payout of a load that
+    arrived when the farmer neither confirms nor reports a problem within 3
+    days. A trigger writes the deadline to `payments.auto_approve_at` when
+    the load is marked as arrived, counted from the arrival or the planned
+    departure, whichever is later. `approve_overdue_payouts()` runs every
+    hour through `pg_cron`, takes the same lock as `confirm_delivery()` and
+    `report_problem()`, and writes the `delivered` event without an actor
+    and with a note. No user of the app can call it. Run it before deploying
+    the code: the shipment page reads the new column. It only records the
+    decision, no money moves. The migration is safe to run again.
+
+15. `015_protect_payments.sql` — a match with a payment can no longer be
+    deleted, and neither can the load, trip or truck behind it. Before this,
+    deleting one of them silently deleted the payment record as well. The
+    migration is safe to run again.
+
 ## Conventions
 
 - **Server Actions** for every write (`lib/actions/*`), called from client

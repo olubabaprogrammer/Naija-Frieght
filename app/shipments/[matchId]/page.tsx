@@ -270,6 +270,17 @@ export default async function ShipmentPage({
           </FormMessage>
         ) : null}
 
+        {stage === 'arrived' &&
+        payment?.status === 'paid' &&
+        payment.payout_status === 'held' &&
+        payment.auto_approve_at ? (
+          <FormMessage kind="info">
+            {role === 'farmer'
+              ? `Please confirm the delivery or report a problem before ${formatDateTime(payment.auto_approve_at)}. If you do neither, the delivery is confirmed and the payout to the truck owner is approved automatically.`
+              : `If the farmer does not confirm the delivery or report a problem before ${formatDateTime(payment.auto_approve_at)}, your payout is approved automatically.`}
+          </FormMessage>
+        ) : null}
+
         {paymentState.payout_status === 'released' ? (
           <FormMessage kind="success">
             The payout to the truck owner is approved. We send the money
@@ -319,7 +330,7 @@ export default async function ShipmentPage({
             ) : (
               <div>
                 <button className="button" type="button" disabled>
-                  Confirm delivery and release payment
+                  Confirm delivery and approve payout
                 </button>
                 <p className="meta">
                   {confirmPermission.reason ??

@@ -42,6 +42,8 @@ export type ShipmentPayment = {
   payout_status: string
   paid_at: string | null
   released_at: string | null
+  // When the payout is approved if the farmer says nothing. Set on arrival.
+  auto_approve_at: string | null
 }
 
 type MatchRow = {
@@ -129,7 +131,7 @@ export async function getShipmentPayment(matchId: string): Promise<{
   const { data, error } = await supabase
     .from('payments')
     .select(
-      'id, match_id, amount_kobo, currency, reference, status, payout_status, paid_at, released_at',
+      'id, match_id, amount_kobo, currency, reference, status, payout_status, paid_at, released_at, auto_approve_at',
     )
     .eq('match_id', matchId)
     .maybeSingle()
