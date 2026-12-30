@@ -82,7 +82,7 @@ export default async function MarketplaceLoadsPage({
       <section className="section">
         <div className="dashboard-section-head">
           <div>
-            <h2>Loads waiting</h2>
+            <h2 className="label-caps">Loads waiting</h2>
             <p className="meta">
               {boardResult.total}{' '}
               {boardResult.total === 1 ? 'open load' : 'open loads'} with a

@@ -14,7 +14,7 @@ export function PriceQuote({
 }) {
   return (
     <div className="price-quote">
-      {title ? <p className="price-quote__title">{title}</p> : null}
+      {title ? <p className="price-quote__title label-caps">{title}</p> : null}
       <p className="price-quote__amount">{formatNaira(quote.quote)}</p>
       <PriceLines lines={describeQuote(quote)} />
     </div>

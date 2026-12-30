@@ -143,18 +143,18 @@ export default async function MarketplaceTruckPage({
         <div className="grid-2">
           <div>
             <p className="meta">
-              <strong>Remaining capacity:</strong>{' '}
+              <strong className="label-caps">Remaining capacity:</strong>{' '}
               {formatNumber(trip.remaining_capacity_kg)} kg of{' '}
               {formatNumber(trip.truck_capacity_kg)} kg
             </p>
             <p className="meta">
-              <strong>Vehicle:</strong> {trip.vehicle_type ?? 'Truck'}
+              <strong className="label-caps">Vehicle:</strong> {trip.vehicle_type ?? 'Truck'}
             </p>
             <p className="meta">
-              <strong>Loads already booked:</strong> {trip.accepted_load_count}
+              <strong className="label-caps">Loads already booked:</strong> {trip.accepted_load_count}
             </p>
             <p className="meta">
-              <strong>Full-truck price:</strong>{' '}
+              <strong className="label-caps">Full-truck price:</strong>{' '}
               {trip.full_truck_price !== null
                 ? formatNaira(trip.full_truck_price)
                 : 'not set'}
@@ -163,7 +163,7 @@ export default async function MarketplaceTruckPage({
 
           <div>
             <p className="meta">
-              <strong>Carries:</strong>{' '}
+              <strong className="label-caps">Carries:</strong>{' '}
               {trip.truck_load_type_ids.length > 0
                 ? trip.truck_load_type_ids
                     .map((typeId) => loadTypeNames.get(typeId) ?? typeId)
@@ -171,7 +171,7 @@ export default async function MarketplaceTruckPage({
                 : 'no load type set'}
             </p>
             <p className="meta">
-              <strong>Already on board:</strong>{' '}
+              <strong className="label-caps">Already on board:</strong>{' '}
               {trip.accepted_load_type_ids.length > 0
                 ? trip.accepted_load_type_ids
                     .map((typeId) => loadTypeNames.get(typeId) ?? typeId)
@@ -183,7 +183,7 @@ export default async function MarketplaceTruckPage({
       </section>
 
       <section className="section">
-        <h2>The route on the map</h2>
+        <h2 className="label-caps">The route on the map</h2>
         <RouteMapClient
           origin={trip.origin}
           viaStates={trip.via_states}
@@ -193,7 +193,7 @@ export default async function MarketplaceTruckPage({
       </section>
 
       <section className="section">
-        <h2>How this truck fits your load</h2>
+        <h2 className="label-caps">How this truck fits your load</h2>
 
         {profile.role !== 'farmer' ? (
           <p className="meta">
@@ -290,7 +290,7 @@ export default async function MarketplaceTruckPage({
         {live && match ? (
           <div className="marketplace-existing">
             <p className="meta">
-              <strong>Status:</strong>{' '}
+              <strong className="label-caps">Status:</strong>{' '}
               <span className={`badge badge--${match.status}`}>
                 {match.status}
               </span>{' '}

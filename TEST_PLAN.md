@@ -690,3 +690,98 @@ Manual checklist, repeated at **320px, 375px, 768px and 1280px**:
 - [ ] The nav and its mobile menu, the dashboard sidebar/tab bar and the Edit
       profile modal never run off the screen; buttons and inputs are easy to
       tap (at least 44px) on a phone.
+
+## Landing page (isolated landing-v2 rebuild)
+
+- [ ] The hero fit ticket plays exactly once (about three seconds): the five
+      checks tick off in order and the Matched stamp appears, and it does not
+      loop. With the operating system set to reduced motion it shows the final
+      state immediately.
+- [ ] The tracking island is not mounted before it is approached: no stage
+      buttons in the DOM and no `tracking-route` chunk requested until the
+      section is scrolled near; after scrolling the buttons work and the
+      tomato marker moves between Picked up, In transit, Arrived and Delivered.
+- [ ] Lazy sections appear ready without a visible entrance effect and without
+      a layout jump; the tracking placeholder has the same height as the loaded
+      island.
+- [ ] Every landing button works: Try the demo, Create an account, Log in, and
+      Go to my dashboard for a signed-in visitor (by role). The dashboard
+      button is checked once with a farmer, once with a truck owner and once
+      with an admin.
+- [ ] The page is readable and does not scroll sideways at 320, 375, 768,
+      1024 and 1440px; `npm run check:overflow` passes.
+- [ ] Keyboard: Tab reaches the skip link, nav links, hero buttons, audience
+      buttons, the tracking stage buttons and the closing buttons, with a
+      visible focus ring; no focus trap.
+- [ ] One `h1`; there is a main landmark and a contentinfo footer; decorative
+      route lines, markers and the Matched stamp are hidden from assistive
+      technology where they are not meaningful.
+- [ ] The navigation on `/` is quiet and transparent with no pill, and every
+      other page keeps the shared navigation exactly as before.
+- [ ] Other pages are unchanged: login, signup, demo, both dashboards,
+      marketplace, a shipment page and the admin pages.
+
+## Landing page (v3 static build under `public/landing/`)
+
+- [ ] Logged-in user (farmer, truck owner, or admin) opens `/` and sees
+      **Go to my dashboard** pointing to their role's dashboard instead of
+      **Log in** and **Sign up**, both in the desktop nav and mobile menu.
+- [ ] Every header link works: **Why we built this** (opens dialog), **The fit
+      check** (scrolls to the match room), **Log in** (`/login`), **Sign up**
+      (`/signup`), and **Try the demo** (`/demo`).
+- [ ] Hero photo framing looks right at both ends of the scroll (`progress = 0`
+      and `progress = 1`), and the hero headline blurs/lifts cleanly in between.
+- [ ] With reduced motion enabled (`prefers-reduced-motion: reduce`), the intro
+      skips immediately, zoom stays at `1`, and no blur is applied.
+- [ ] No horizontal overflow at `320`, `393`, `768`, `900`, `1440`, and `1920`
+      widths (`npm run check:overflow` passes).
+- [ ] Keyboard use: Tab reaches skip link, nav links, tabs (Left/Right/Home/End),
+      the Pause/Resume button, CSV download, dialogs (Escape & outside click),
+      and mobile menu (focuses first item on open, returns focus on Escape).
+- [ ] Other pages (`/demo`, `/login`, `/signup`, dashboards, marketplace,
+      shipments, admin) remain unchanged.
+
+## Match Room demo (Playwright, headless Chromium)
+
+Run against the static landing page (`/landing/index.html`, or `/` with the
+Next.js rewrite). Scroll to the Match Room so the product section becomes
+visible, then run these checks.
+
+- [ ] **Removed visuals:** no `.sonar-sweep`, sonar SVG, `#waveform`,
+      `#play-sample` or fit-check run button in the DOM; the Match Room is
+      labelled **DEMO · SAMPLE DATA** and the footer says it is not a real
+      shipment.
+- [ ] **Timeline:** one step at a time with the plain captions **Post your
+      load**, **Drivers send offers**, **Accept one**, **Booked** over a loop
+      no longer than 15 seconds (about 14.6s); the loop restarts at step 1.
+- [ ] **Offers:** three offers arrive one at a time during "Drivers send
+      offers"; each row shows only a driver name, route, price and one short fit
+      line. No offer is marked "best". In "Accept one" the chosen offer gets
+      the selected border and the **Accept offer** button is pressed.
+- [ ] **Tabs:** Tomatoes (Kano → Lagos, 1,200 kg, Fresh Produce, Adebayo
+      Ogunlesi, ₦18,000.00), Cattle (Kaduna → Lagos, 3,000 kg, Livestock,
+      Ibrahim Sani, ₦45,000.00) and Maize (Kano → Ibadan, 1,500 kg, Dry Grains,
+      Nnamdi Okafor, ₦27,500.00). Changing tab resets the story to step 1; it
+      also works with Left/Right/Home/End and ArrowRight changes to Cattle.
+- [ ] **Booked:** final frame shows the `accepted` badge, the `Matched` load
+      status, the chosen driver and route, and the exact line **Offer accepted.
+      The load is now booked and ready to pay.**
+- [ ] **Pause:** pressing **Pause** freezes the current step, offers and timer
+      (no progress after 2s), sets `aria-pressed="true"` and changes the label
+      to **Resume**; pressing **Resume** continues from the same point. Opening
+      a dialog or leaving the Match Room also pauses the timer.
+- [ ] **No layout jump:** the stage panels share one grid area and fixed offer
+      slots, so the console, caption and footer do not move when offers appear
+      or steps change.
+- [ ] **Reduced motion** (`prefers-reduced-motion: reduce`): step 4 "Booked" is
+      shown immediately as a static final frame, it does not change after 2.5s,
+      and the Pause button is hidden.
+- [ ] **Mobile:** at 393×852, 375×667 and 320×568 the Match Room fits above the
+      scene footer, tabs and Pause stay tappable, text does not clip
+      horizontally, and there is no horizontal page scroll.
+- [ ] **CSV:** download produces `naija-freight-<tab>-sample-load.csv` with the
+      selected sample load, accepted driver, route, price, `Matched` and
+      `accepted`.
+- [ ] **Clean run:** 0 console and page errors; `node --check
+      public/landing/js/script.js`, `npx tsc --noEmit`, `npm test` and
+      `npm run check:overflow` all pass.

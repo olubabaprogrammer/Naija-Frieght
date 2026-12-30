@@ -147,14 +147,14 @@ export default async function MarketplaceLoadPage({
         <div className="grid-2">
           <div>
             <p className="meta">
-              <strong>Load type:</strong>{' '}
+              <strong className="label-caps">Load type:</strong>{' '}
               {loadTypeNames.get(load.load_type_id) ?? load.load_type_id}
             </p>
             <p className="meta">
-              <strong>Weight:</strong> {formatNumber(load.weight_kg)} kg
+              <strong className="label-caps">Weight:</strong> {formatNumber(load.weight_kg)} kg
             </p>
             <p className="meta">
-              <strong>Posted:</strong> {formatDateTime(load.created_at)}
+              <strong className="label-caps">Posted:</strong> {formatDateTime(load.created_at)}
             </p>
           </div>
 
@@ -169,7 +169,7 @@ export default async function MarketplaceLoadPage({
       </section>
 
       <section className="section">
-        <h2>The route on the map</h2>
+        <h2 className="label-caps">The route on the map</h2>
         <RouteMapClient
           origin={load.origin}
           viaStates={null}
@@ -179,7 +179,7 @@ export default async function MarketplaceLoadPage({
       </section>
 
       <section className="section">
-        <h2>How this load fits your trip</h2>
+        <h2 className="label-caps">How this load fits your trip</h2>
 
         {profile.role !== 'truck_owner' ? (
           load.is_mine ? (
@@ -282,7 +282,7 @@ export default async function MarketplaceLoadPage({
         {live && match ? (
           <div className="marketplace-existing">
             <p className="meta">
-              <strong>Status:</strong>{' '}
+              <strong className="label-caps">Status:</strong>{' '}
               <span className={`badge badge--${match.status}`}>
                 {match.status}
               </span>{' '}

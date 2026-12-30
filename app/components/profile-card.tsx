@@ -49,7 +49,7 @@ export function ProfileCard({
       )}
 
       <div className="driver-card__body">
-        <p className="driver-card__label">{title}</p>
+        <p className="driver-card__label label-caps">{title}</p>
         <p className="driver-card__name">{name}</p>
 
         {action ? <div className="driver-card__action">{action}</div> : null}

@@ -81,6 +81,28 @@ to their dashboard. `/login` and `/signup` still send a signed-in user to
 `/dashboard`, and `/dashboard` still sends each user to the dashboard of their
 role. Every other route keeps its protection.
 
+The landing page itself is a static page under `public/landing/` (`index.html`,
+`css/style.css`, `js/script.js`, and `hero.svg` / `hero.jpg`), served at `/` by
+a `beforeFiles` rewrite in `next.config.ts`, with its own masthead and a public
+session API route at `app/api/landing-session/route.ts` (`/landing/*` and
+`/api/landing-session` are public in `proxy.ts`). The Match Room is a looping
+demo of the real posting-to-booking flow, replacing the old radar sweep. Three
+sample load tabs (Tomatoes, Cattle, Maize) each play a 14.6s story one plain
+step at a time: "Post your load", "Drivers send offers" (three offers arrive
+one at a time as driver, route, price and one short fit line), "Accept one"
+(the farmer selects one offer and taps "Accept offer") and "Booked" (the real
+app outcome: an `accepted` match badge, a `Matched` load status and "Offer
+accepted. The load is now booked and ready to pay."). The Tomato sample is
+Kano → Lagos; all routes, weights, prices and drivers are sample data labelled
+as a demo, with prices derived from the app's fair-share rule. A Pause/Resume
+button stops and resumes the loop; the timeline also pauses while the Match
+Room is off-screen, the page is hidden or a dialog is open. With
+`prefers-reduced-motion: reduce` the pause button is hidden and the static
+Booked frame is shown immediately. The Match Room scopes the app's petrol,
+coral and status palette plus Plus Jakarta Sans to the console so visitors
+recognise the logged-in screens; the rest of `public/landing/` keeps its own
+styling.
+
 ## Migrations (run in order in the Supabase SQL editor)
 
 1. `001_init.sql` — tables, seed data, signup trigger, RLS policies.
@@ -341,8 +363,18 @@ role. Every other route keeps its protection.
   the matching engine, the shipment stages, the admin summary, the demo plan
   and the pricing (`lib/pricing/`). They take the numbers they need as
   arguments, so they can be unit tested and reused by the demo.
-- **Plain CSS** in `app/globals.css` only, using the existing custom
-  properties; class names like `.section`, `.card-row`, `.grid-2`.
+- **Plain CSS** in `app/globals.css` for the app, using the existing custom
+  properties; class names like `.section`, `.card-row`, `.grid-2`. The public
+  landing page is the one exception: it keeps its own isolated CSS Modules and
+  landing tokens under `app/components/landing-v2/`, so its visual identity
+  cannot leak into any other page.
+- **Visual design**: all new styling work on the app pages must follow
+  `DESIGN.md`. It holds the palette, type roles and scale, spacing and radius
+  tokens, the reusable classes (`.btn`, `.badge`, `.chip`, `.surface`,
+  `.stack`, `.bento` and the tiles) and the rules for restyling the remaining
+  pages. Old class names are kept working while pages are converted. The
+  landing page is deliberately exempt: it has its own haze, chalk, indigo,
+  tomato and moss palette, Archivo type and scoped navigation rules.
 - **Display name**: the pure module `lib/profile/display-name.ts` decides the
   name a signed-in user is shown. It returns `profiles.full_name` when it is
   non-empty and is not just the role label (`Farmer` / `Truck owner`), then the
@@ -467,14 +499,26 @@ role. Every other route keeps its protection.
   request. The numbers of the overview are turned into the numbers that are
   shown by the pure module `lib/admin/summary.ts`.
 - Public landing page: `/` is the landing page for everybody, signed in or
-  not. It has the promise, a CSS animation of about fifteen seconds (the load
-  appears, the truck arrives, the line is drawn and the load is matched), the
-  three steps of "how it works", the features and the buttons of the session:
-  Try the demo / Sign up / Log in when logged out, and Go to my dashboard /
-  Try the demo when logged in. The dashboard button is worked out by role
-  (farmer, truck owner or admin). The animation can be paused and skipped and
-  it is switched off for the visitors who ask for reduced motion. It is
-  written with CSS keyframes only, there is no animation library.
+  not. It has its own isolated visual identity in
+  `app/components/landing-v2/` (CSS Modules, an Archivo variable-width
+  headline face and landing-only tokens on the `.landing` wrapper; no other
+  page is affected). The page is a typography-led hero with the headline "Find
+  a truck going your way.", the plain promise and the session buttons, beside
+  a large consignment-note fit ticket. The ticket plays once (about three
+  seconds): the five real checks tick off in moss and a Matched stamp appears;
+  with prefers-reduced-motion the final state is shown at once. Below it are a
+  single route line for the three steps (horizontal on desktop, vertical on
+  phones), an asymmetric five-tile bento (fit checks, a worked price example,
+  the solid indigo payment-held tile, stage-by-stage tracking and the two
+  audiences) and a closing call to action. The tracking island is the only
+  below-the-fold client component; it is code-split with `next/dynamic` and
+  mounted by the reusable `LazyMount` IntersectionObserver helper, with an
+  equal-sized placeholder so nothing jumps. The buttons are Try the demo /
+  Create an account / Log in when logged out, and Go to my dashboard / Try the
+  demo when logged in. The dashboard button is worked out by role (farmer,
+  truck owner or admin). The navigation is made quiet on this page only with a
+  scoped `body:has(.landing)` rule; its links, behaviour and accessibility are
+  unchanged.
 - Public demo: `/demo` runs the real engine on sample data, in the browser,
   and saves nothing. The visitor picks the farmer or the truck owner side.
   The farmer fills in the sample load, presses "Find a truck" and watches

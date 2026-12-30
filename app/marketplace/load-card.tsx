@@ -53,7 +53,7 @@ export function LoadCard({
       </p>
 
       <p className="meta">
-        <strong>Needed by</strong> {formatRelativeTime(load.deadline)} ·{' '}
+        <strong className="label-caps">Needed by</strong> {formatRelativeTime(load.deadline)} ·{' '}
         {formatDateTime(load.deadline)}
       </p>
 

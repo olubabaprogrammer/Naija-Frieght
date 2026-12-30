@@ -11,15 +11,16 @@ const PUBLIC_ROUTES = ['/login', '/signup']
 // The Paystack webhook is called by Paystack, not by a signed-in user, so it
 // has to be reachable without a session. It checks the signature of every
 // event itself.
-const PUBLIC_API_ROUTES = ['/api/paystack/webhook']
+const PUBLIC_API_ROUTES = ['/api/paystack/webhook', '/api/landing-session']
 
 // The payment callback is reached from Paystack. It has to work without a
 // session, but a signed-in farmer is not sent away from it either, so it is
 // kept out of the list above.
 //
 // The demo is here as well: it shows sample data and saves nothing, so
-// anybody may open it, signed in or not.
-const OPEN_ROUTES = ['/payments/callback', '/demo']
+// anybody may open it, signed in or not. The static landing assets under
+// /landing/* are also open to everyone.
+const OPEN_ROUTES = ['/payments/callback', '/demo', '/landing']
 
 // The landing page is public to everybody, signed in or not.
 const LANDING_ROUTE = '/'

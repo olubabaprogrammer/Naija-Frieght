@@ -3,6 +3,7 @@
 
 import { DashboardShell } from '@/app/components/dashboard-shell'
 import { requireProfile } from '@/lib/dashboard'
+import { displayName } from '@/lib/profile/display-name'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,15 +17,17 @@ export default async function MarketplaceLayout({
 }: {
   children: React.ReactNode
 }) {
-  await requireProfile()
+  const { user, profile } = await requireProfile()
+  const name = displayName(profile.full_name, user.email, profile.role)
 
   return (
     <DashboardShell
+      name={name}
       title="Marketplace"
       subtitle="Browse the open trucks and the loads waiting, then book a trip together."
       sections={SECTIONS}
     >
-      {children}
+      <div className="label-caps-scope">{children}</div>
     </DashboardShell>
   )
 }

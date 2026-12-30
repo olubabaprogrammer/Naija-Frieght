@@ -21,6 +21,8 @@ import { JourneySimulator } from './journey-simulator'
 // How long one check stays on the screen before the next one appears.
 const CHECK_STEP_MS = 350
 
+const DEMO_STEPS = ['Post load', 'Check trucks', 'Match', 'Journey'] as const
+
 // Does this visitor want the animation to be skipped?
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined') return false
@@ -77,6 +79,7 @@ export function FarmerDemo({
       null,
   )
   const [simulationId, setSimulationId] = useState(0)
+  const [journeyStarted, setJourneyStarted] = useState(false)
   const journeyRef = useRef<HTMLElement | null>(null)
 
   // The demonstration moves one check at a time until every trip has been
@@ -118,6 +121,7 @@ export function FarmerDemo({
     setRunId((value) => value + 1)
     setSelectedTripId(nextPlan.matches[0]?.trip.id ?? null)
     setSimulationId(0)
+    setJourneyStarted(false)
     setApplied(reduced ? nextPlan.actions.length : 0)
     setRunning(!reduced)
   }
@@ -125,6 +129,19 @@ export function FarmerDemo({
   function simulateTruck(tripId: string) {
     setSelectedTripId(tripId)
     setSimulationId((value) => value + 1)
+    setJourneyStarted(true)
+  }
+
+  function fillSample(
+    nextLoadTypeId: string,
+    nextWeight: number,
+    nextOrigin: string,
+    nextDestination: string,
+  ) {
+    setLoadTypeId(nextLoadTypeId)
+    setWeight(String(nextWeight))
+    setOrigin(nextOrigin)
+    setDestination(nextDestination)
   }
 
   // When a truck is picked, bring the journey into view so the change is seen.
@@ -142,6 +159,7 @@ export function FarmerDemo({
   }
 
   const finished = plan !== null && applied >= plan.actions.length
+  const currentStep = journeyStarted ? 3 : finished ? 2 : plan ? 1 : 0
   const selectedMatch =
     plan && selectedTripId
       ? plan.matches.find((match) => match.trip.id === selectedTripId) ?? null
@@ -170,7 +188,23 @@ export function FarmerDemo({
   }, [plan, submitted])
 
   return (
-    <div className="demo-paths">
+    <div className="demo-screen">
+      <header className="dashboard-shell__header">
+        <div className="dashboard-shell__header-main">
+          <p className="dashboard-shell__eyebrow demo-eyebrow">
+            Welcome back
+            <span className="demo-eyebrow__line" aria-hidden="true" />
+          </p>
+          <h1 className="dashboard-shell__name demo-headline">
+            Find a <em className="demo-accent">Truck</em>
+          </h1>
+          <p className="dashboard-shell__subtitle">
+            Post loads, follow the requests and track the shipments.
+          </p>
+        </div>
+        <span className="badge demo-pill">Demo · sample data</span>
+      </header>
+
       <section className="section">
         <h2>Your farmer dashboard</h2>
         <p className="meta">
@@ -190,25 +224,27 @@ export function FarmerDemo({
             <span className="profile-stat__value">
               {formatNumber(data.farmerProfile.loads_posted)}
             </span>
-            <span className="profile-stat__label">Loads posted</span>
+            <span className="profile-stat__label label-caps">Loads posted</span>
           </li>
           <li className="profile-stat">
             <span className="profile-stat__value">
               {formatNumber(data.farmerProfile.deliveries_completed)}
             </span>
-            <span className="profile-stat__label">Deliveries completed</span>
+            <span className="profile-stat__label label-caps">
+              Deliveries completed
+            </span>
           </li>
           <li className="profile-stat">
             <span className="profile-stat__value">
               {data.farmerProfile.member_since}
             </span>
-            <span className="profile-stat__label">Member since</span>
+            <span className="profile-stat__label label-caps">Member since</span>
           </li>
           <li className="profile-stat">
             <span className="profile-stat__value">
               {data.farmerProfile.home_base}
             </span>
-            <span className="profile-stat__label">Home base</span>
+            <span className="profile-stat__label label-caps">Home base</span>
           </li>
         </ul>
 
@@ -218,30 +254,47 @@ export function FarmerDemo({
         </p>
       </section>
 
-      <section className="section">
+      <section className="section demo-load">
         <h2>Your load</h2>
         <p className="meta">
           The form is filled in with a sample load. Change anything you like:
           the engine checks the same trucks every time.
         </p>
 
-        <form className="form" onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="demo-load-type">Load type</label>
-            <select
-              id="demo-load-type"
-              value={loadTypeId}
-              onChange={(event) => setLoadTypeId(event.target.value)}
+        <ol className="demo-steps" aria-label="Demo progress">
+          {DEMO_STEPS.map((step, index) => (
+            <li
+              className={`demo-step ${
+                index < currentStep ? 'demo-step--done' : ''
+              } ${index === currentStep ? 'demo-step--current' : ''}`}
+              key={step}
+              aria-current={index === currentStep ? 'step' : undefined}
             >
-              {DEMO_LOAD_TYPES.map((loadType) => (
-                <option key={loadType.id} value={loadType.id}>
-                  {loadType.name}
-                </option>
-              ))}
-            </select>
-          </div>
+              <span className="demo-step__index" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span className="demo-step__label">{step}</span>
+            </li>
+          ))}
+        </ol>
 
-          <div className="grid-2">
+        <form className="form" onSubmit={handleSubmit}>
+          <div className="demo-form-grid">
+            <div className="field">
+              <label htmlFor="demo-load-type">Load type</label>
+              <select
+                id="demo-load-type"
+                value={loadTypeId}
+                onChange={(event) => setLoadTypeId(event.target.value)}
+              >
+                {DEMO_LOAD_TYPES.map((loadType) => (
+                  <option key={loadType.id} value={loadType.id}>
+                    {loadType.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="field">
               <label htmlFor="demo-weight">Weight (kg)</label>
               <input
@@ -263,9 +316,7 @@ export function FarmerDemo({
                 required
               />
             </div>
-          </div>
 
-          <div className="grid-2">
             <div className="field">
               <label htmlFor="demo-origin">Origin</label>
               <select
@@ -281,7 +332,7 @@ export function FarmerDemo({
               </select>
             </div>
 
-            <div className="field">
+            <div className="field demo-field-wide">
               <label htmlFor="demo-destination">Destination</label>
               <select
                 id="demo-destination"
@@ -298,7 +349,7 @@ export function FarmerDemo({
           </div>
 
           <div className="demo-form-actions">
-            <button className="button" type="submit">
+            <button className="button demo-light-button" type="submit">
               Find a truck
             </button>
 
@@ -313,6 +364,26 @@ export function FarmerDemo({
             ) : null}
           </div>
         </form>
+
+        <div className="demo-quick-fill">
+          <p className="demo-quick-fill__label label-caps">Quick fill</p>
+          <div className="demo-chips">
+            <button
+              className="demo-chip"
+              type="button"
+              onClick={() => fillSample('fresh_produce', 1200, 'Lagos', 'Kano')}
+            >
+              Tomatoes, Lagos to Kano
+            </button>
+            <button
+              className="demo-chip"
+              type="button"
+              onClick={() => fillSample('dry_grains', 1500, 'Lagos', 'Kano')}
+            >
+              Maize, Lagos to Kano
+            </button>
+          </div>
+        </div>
       </section>
 
       {plan ? (
@@ -372,7 +443,7 @@ export function FarmerDemo({
                             {check.passed ? '✓' : '✗'}
                           </span>
                           <span className="demo-check__body">
-                            <span className="demo-check__label">
+                            <span className="demo-check__label label-caps">
                               {check.label}
                             </span>
                             <span className="demo-check__detail">
@@ -417,7 +488,7 @@ export function FarmerDemo({
                 }`}
                 key={match.trip.id}
               >
-                <p className="demo-match__rank">
+                <p className="demo-match__rank label-caps">
                   {index === 0 ? 'Best match' : `Match ${index + 1}`}
                 </p>
                 <p className="demo-match__route">
@@ -427,7 +498,7 @@ export function FarmerDemo({
                     : ''}
                 </p>
                 <p className="demo-match__why">{match.why}</p>
-                <p className="meta">
+                <p className="meta demo-meta-line">
                   Leaves {formatDateTime(match.trip.departs_at)} ·{' '}
                   {formatNumber(match.trip.remaining_capacity_kg)} kg of space
                   left · uses {Math.round(match.fill_ratio * 100)}% of that
@@ -451,7 +522,7 @@ export function FarmerDemo({
 
                 {match.trip.id === data.trips[0].id &&
                 data.coLoads.length > 0 ? (
-                  <div className="demo-note">
+                  <div className="demo-co-loads">
                     <p className="meta">
                       {data.coLoads.length}{' '}
                       {data.coLoads.length === 1
@@ -547,6 +618,7 @@ export function FarmerDemo({
             trip={selectedMatch.trip}
             perspective="farmer"
             autoStart={simulationId > 0}
+            onStart={() => setJourneyStarted(true)}
             startAt={new Date(now.getTime() + 60 * 60 * 1000).toISOString()}
           />
         </section>
