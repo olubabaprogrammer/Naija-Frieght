@@ -51,7 +51,7 @@ export default async function AdminOverviewPage() {
           </div>
 
           <div className="stat-card">
-            <p className="stat-card__label">Released</p>
+            <p className="stat-card__label">Payouts approved</p>
             <p className="stat-card__value">{summary.money.released.amount}</p>
             <p className="stat-card__meta">
               {summary.money.released.percentageLabel} of the money that was
@@ -60,7 +60,7 @@ export default async function AdminOverviewPage() {
           </div>
 
           <div className="stat-card">
-            <p className="stat-card__label">Refunded</p>
+            <p className="stat-card__label">Refunds approved</p>
             <p className="stat-card__value">{summary.money.refunded.amount}</p>
             <p className="stat-card__meta">
               {summary.money.refunded.percentageLabel} of the money that was

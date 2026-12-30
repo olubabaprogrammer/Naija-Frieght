@@ -30,7 +30,7 @@ type FakeState = {
   lookupError: { message: string } | null
   // The payment the reference belongs to. Null means the reference is
   // unknown, which is the case the webhook only warns about.
-  knownPayment: { id: string } | null
+  knownPayment: { id: string; amount_kobo?: number } | null
   upserts: Array<{ table: string; row: Record<string, unknown> }>
   updates: Array<{ table: string; values: Record<string, unknown> }>
 }
@@ -224,6 +224,42 @@ describe('the Paystack webhook', () => {
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining('Could not mark the payment naf-ref-1 as failed'),
     )
+  })
+
+  it.each([
+    { transaction_reference: 'naf-ref-1', amount: '150000' },
+    { transaction: { reference: 'naf-ref-1' }, deducted_amount: 150000 },
+  ])('records a full refund from %j', async (data) => {
+    state.knownPayment = { id: 'payment-1', amount_kobo: 150000 }
+
+    const response = await POST(
+      makeRequest(JSON.stringify({ event: 'refund.processed', data })),
+    )
+
+    expect(response.status).toBe(200)
+    expect(state.updates).toEqual([
+      {
+        table: 'payments',
+        values: { status: 'failed', payout_status: 'refunded' },
+      },
+    ])
+  })
+
+  it('leaves the payment as it is after a partial refund', async () => {
+    state.knownPayment = { id: 'payment-1', amount_kobo: 150000 }
+
+    const response = await POST(
+      makeRequest(
+        JSON.stringify({
+          event: 'refund.processed',
+          data: { transaction_reference: 'naf-ref-1', amount: '50000' },
+        }),
+      ),
+    )
+
+    expect(response.status).toBe(200)
+    expect(state.updates).toHaveLength(0)
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('50000'))
   })
 
   it('answers 200 for a duplicate event that was handled already', async () => {

@@ -95,7 +95,7 @@ export async function confirmDelivery(
 
   return {
     error: null,
-    message: 'Delivery confirmed. The payment was released to the truck owner.',
+    message: 'Delivery confirmed. The payout to the truck owner is approved.',
   }
 }
 

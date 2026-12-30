@@ -7,6 +7,7 @@ import { RouteMapClient } from '@/app/components/route-map-client'
 import { ShipmentTimeline } from '@/app/components/shipment-timeline'
 import { requireAdmin } from '@/lib/admin/access'
 import { formatDateTime, formatKobo, formatNaira, formatNumber } from '@/lib/format'
+import { payoutLabel } from '@/lib/payments/payout'
 import {
   getAdminActionsForMatch,
   getAdminShipment,
@@ -122,7 +123,7 @@ export default async function AdminShipmentPage({
               <strong>Payment:</strong>{' '}
               {shipment.payment ? (
                 <span className={`badge badge--${shipment.payment.payout_status}`}>
-                  {shipment.payment.payout_status}
+                  {payoutLabel(shipment.payment)}
                 </span>
               ) : (
                 'no payment yet'
@@ -148,7 +149,7 @@ export default async function AdminShipmentPage({
                 ) : null}
                 {shipment.payment.released_at ? (
                   <p className="meta">
-                    <strong>Released:</strong>{' '}
+                    <strong>Payout approved:</strong>{' '}
                     {formatDateTime(shipment.payment.released_at)}
                   </p>
                 ) : null}
@@ -201,12 +202,13 @@ export default async function AdminShipmentPage({
           <h2>The result</h2>
 
           <FormMessage kind="success">
-            The dispute was resolved: the payment was released to the truck
-            owner
+            {actions.length > 0
+              ? 'The dispute was resolved: the payout to the truck owner was approved'
+              : 'The farmer confirmed the delivery, so the payout to the truck owner was approved'}
             {shipment.payment.released_at
               ? ` on ${formatDateTime(shipment.payment.released_at)}`
               : ''}
-            .
+            . The app does not send the money: pay the truck owner yourself.
           </FormMessage>
         </section>
       ) : null}
@@ -216,7 +218,9 @@ export default async function AdminShipmentPage({
           <h2>The result</h2>
 
           <FormMessage kind="success">
-            The dispute was resolved: the farmer was refunded.
+            {shipment.payment.status === 'failed'
+              ? 'Paystack confirmed the refund to the farmer.'
+              : `The refund to the farmer was approved. The app does not send the money: refund ${shipment.payment.reference} in Paystack.`}
           </FormMessage>
         </section>
       ) : null}

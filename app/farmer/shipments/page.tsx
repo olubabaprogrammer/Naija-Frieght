@@ -5,6 +5,7 @@ import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatKobo } from '@/lib/format'
 import { getFarmerRequests } from '@/lib/queries/matches'
+import { payoutLabel } from '@/lib/payments/payout'
 import { getPaymentsForMatches } from '@/lib/queries/payments'
 import { getShipmentEventsForMatches } from '@/lib/queries/shipments'
 import {
@@ -13,14 +14,6 @@ import {
 } from '@/lib/shipments/stages'
 
 export const dynamic = 'force-dynamic'
-
-function payoutLabel(payoutStatus: string): string {
-  if (payoutStatus === 'released') return 'Payment released'
-  if (payoutStatus === 'disputed') return 'Under review'
-  if (payoutStatus === 'refunded') return 'Refunded'
-
-  return 'Payment held'
-}
 
 export default async function FarmerShipmentsPage() {
   await requireProfile('farmer')
@@ -122,7 +115,7 @@ export default async function FarmerShipmentsPage() {
                     <p className="meta">
                       <span className="label-caps">Payout:</span>{' '}
                       <span className={`badge badge--${payoutStatus}`}>
-                        {payoutLabel(payoutStatus)}
+                        {payoutLabel(payment)}
                       </span>
                     </p>
                   </div>

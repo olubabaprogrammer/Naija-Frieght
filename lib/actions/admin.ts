@@ -61,7 +61,7 @@ export async function resolveDispute(
     error: null,
     message:
       decision === 'release'
-        ? 'The payment was released to the truck owner.'
-        : 'The payment was refunded to the farmer.',
+        ? 'The payout is approved. No money has moved yet: pay the truck owner yourself.'
+        : 'The refund is approved. No money has moved yet: refund the farmer in Paystack.',
   }
 }

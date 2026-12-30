@@ -31,7 +31,7 @@ export function ConfirmDeliveryButton({
           type="button"
           onClick={() => setAsking(true)}
         >
-          Confirm delivery and release payment
+          Confirm delivery and approve payout
         </button>
       </div>
     )
@@ -43,8 +43,8 @@ export function ConfirmDeliveryButton({
 
       <p className="meta">
         {amount
-          ? `This releases ${formatNaira(amount)} to the truck owner.`
-          : 'This releases the payment to the truck owner.'}{' '}
+          ? `This approves the payout of ${formatNaira(amount)} to the truck owner.`
+          : 'This approves the payout to the truck owner.'}{' '}
         It cannot be undone.
       </p>
 
@@ -54,7 +54,7 @@ export function ConfirmDeliveryButton({
           type="submit"
           disabled={pending}
         >
-          {pending ? 'Releasing...' : 'Yes, the load arrived'}
+          {pending ? 'Confirming...' : 'Yes, the load arrived'}
         </button>
 
         <button
