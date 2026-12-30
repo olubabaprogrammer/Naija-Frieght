@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { markPaid } from '@/lib/payments/ledger'
 import { verifyWebhookSignature } from '@/lib/payments/paystack'
+import { matchIdFromTransaction } from '@/lib/payments/reference'
 import { getAdminClient } from '@/lib/supabase/admin'
 
 export const dynamic = 'force-dynamic'
@@ -18,6 +19,7 @@ type PaystackEvent = {
     currency?: string
     transaction_id?: number | string
     paid_at?: string | null
+    metadata?: unknown
   }
 }
 
@@ -125,7 +127,13 @@ export async function POST(request: Request) {
         )
       }
 
-      if (!knownPayment) {
+      // Money paid through an older checkout of a match carries a reference
+      // that was replaced since, so the ledger looks it up by the match.
+      const isOlderCheckout =
+        eventType === 'charge.success' &&
+        matchIdFromTransaction(reference, event.data?.metadata) !== null
+
+      if (!knownPayment && !isOlderCheckout) {
         console.warn(
           `The Paystack event ${eventType} (${eventId}) is about the unknown reference ${reference}. It was stored, but there is no payment to settle.`,
         )
@@ -171,6 +179,13 @@ export async function POST(request: Request) {
         return NextResponse.json(
           { received: false, error: 'The payment could not be marked as paid.' },
           { status: 500 },
+        )
+      }
+
+      // A retry would not help here: somebody has to refund the second charge.
+      if (result.duplicateCharge) {
+        console.error(
+          `The farmer was charged twice: ${reference} was paid, but the match was already paid with ${result.reference}. Refund ${reference} in Paystack.`,
         )
       }
     }

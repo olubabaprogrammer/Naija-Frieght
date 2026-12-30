@@ -20,6 +20,7 @@ export type PaystackTransaction = {
   authorization_url?: string
   access_code?: string
   email?: string
+  metadata?: unknown
 }
 
 export type PaystackInitializeInput = {

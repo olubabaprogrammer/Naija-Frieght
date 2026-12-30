@@ -71,7 +71,14 @@ export default async function PaymentCallbackPage({
     } else {
       const result = await markPaid(reference, verification.data, undefined, user?.id)
 
-      if (result.ok) {
+      if (result.duplicateCharge) {
+        outcome = {
+          ok: false,
+          title: 'This load was already paid for',
+          message:
+            'This load had already been paid for, so you have been charged twice. Please contact us with the reference below so the second charge can be refunded.',
+        }
+      } else if (result.ok) {
         outcome = {
           ok: true,
           title: 'Payment received',

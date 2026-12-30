@@ -5,6 +5,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getAdminClient } from '@/lib/supabase/admin'
 import type { PaystackTransaction } from '@/lib/payments/paystack'
+import { matchIdFromTransaction } from '@/lib/payments/reference'
 
 export type MarkPaidResult = {
   ok: boolean
@@ -12,6 +13,9 @@ export type MarkPaidResult = {
   paymentId?: string
   reference?: string
   alreadyPaid?: boolean
+  // True when the match was already paid through another checkout, so the
+  // farmer was charged twice and this second charge has to be refunded.
+  duplicateCharge?: boolean
   // True when the reference of the event is not one of our payments at all.
   // That is not a processing failure: the event is simply not ours, so the
   // caller may acknowledge it instead of asking for a retry.
@@ -50,11 +54,29 @@ export async function markPaid(
 ): Promise<MarkPaidResult> {
   const supabase = resolveClient(client)
 
-  const { data: payment, error: lookupError } = await supabase
-    .from('payments')
-    .select('id, status, amount_kobo, currency, reference, payer_id')
-    .eq('reference', reference)
-    .maybeSingle()
+  const findPayment = (column: 'reference' | 'match_id', value: string) =>
+    supabase
+      .from('payments')
+      .select('id, status, amount_kobo, currency, reference, payer_id')
+      .eq(column, value)
+      .maybeSingle()
+
+  let { data: payment, error: lookupError } = await findPayment(
+    'reference',
+    reference,
+  )
+
+  // The reference may belong to an older checkout of the same match.
+  if (!payment && !lookupError) {
+    const matchId = matchIdFromTransaction(reference, paystackData?.metadata)
+
+    if (matchId) {
+      ;({ data: payment, error: lookupError } = await findPayment(
+        'match_id',
+        matchId,
+      ))
+    }
+  }
 
   if (lookupError) {
     return {
@@ -88,6 +110,8 @@ export async function markPaid(
       paymentId: row.id,
       reference: row.reference,
       alreadyPaid: true,
+      duplicateCharge:
+        row.reference !== reference && paystackData?.status === 'success',
     }
   }
 
@@ -116,6 +140,8 @@ export async function markPaid(
     .from('payments')
     .update({
       status: 'paid',
+      // The reference that was really paid, which a refund will name later.
+      reference,
       paid_at: new Date().toISOString(),
       paystack_transaction_id: paystackData.transaction_id
         ? String(paystackData.transaction_id)
@@ -124,7 +150,11 @@ export async function markPaid(
           : null,
     })
     .eq('id', row.id)
-    .eq('status', 'pending')
+    // A card may fail first and succeed on the next try of the same checkout.
+    // A refunded payment is also 'failed', but its money is no longer held,
+    // so a late event can never bring it back.
+    .in('status', ['pending', 'failed'])
+    .eq('payout_status', 'held')
     .select('id')
 
   if (updateError) {
@@ -134,7 +164,7 @@ export async function markPaid(
     }
   }
 
-  // The write is fenced to a pending payment, so an update that touched no
+  // The write is fenced to an unpaid payment, so an update that touched no
   // row means the payment was no longer waiting to be paid.
   const changed = Array.isArray(updated) ? updated.length : 0
   if (changed === 0) {
@@ -147,7 +177,7 @@ export async function markPaid(
   return {
     ok: true,
     paymentId: row.id,
-    reference: row.reference,
+    reference,
     alreadyPaid: false,
   }
 }

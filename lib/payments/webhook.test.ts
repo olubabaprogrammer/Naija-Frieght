@@ -260,6 +260,36 @@ describe('the Paystack webhook', () => {
     expect(state.upserts).toHaveLength(1)
   })
 
+  it('settles money paid through an older checkout and logs a double charge', async () => {
+    state.knownPayment = null
+    mocks.markPaid.mockResolvedValue({
+      ok: true,
+      alreadyPaid: true,
+      duplicateCharge: true,
+      reference: 'naf-3f2b8c1d4e5f-newer-bbbbbb',
+    })
+
+    const reference = 'naf-3f2b8c1d4e5f-older-aaaaaa'
+    const response = await POST(
+      makeRequest(
+        JSON.stringify({
+          event: 'charge.success',
+          data: {
+            reference,
+            status: 'success',
+            metadata: { match_id: '3f2b8c1d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' },
+          },
+        }),
+      ),
+    )
+
+    expect(response.status).toBe(200)
+    expect(mocks.markPaid).toHaveBeenCalledWith(reference, expect.anything())
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('charged twice'),
+    )
+  })
+
   it('answers 200 and warns when the ledger reports the payment as unknown', async () => {
     // The payment may disappear between the lookup and the settle, so the
     // ledger has its own answer for it.
