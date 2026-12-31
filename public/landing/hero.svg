@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2304 1536" width="2304" height="1536">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#174a4f"/>
+      <stop offset="52%" stop-color="#2c6f6d"/>
+      <stop offset="82%" stop-color="#8fb5b2"/>
+      <stop offset="100%" stop-color="#e6eeea"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.76" cy="0.24" r="0.34">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="38%" stop-color="#d6e6e2" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#2c6f6d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lower" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#072c33"/>
+      <stop offset="45%" stop-color="#052128"/>
+      <stop offset="100%" stop-color="#03161b"/>
+    </linearGradient>
+  </defs>
+  <!-- Upper sunlit sky & horizon -->
+  <rect x="0" y="0" width="2304" height="768" fill="url(#sky)"/>
+  <rect x="0" y="0" width="2304" height="768" fill="url(#sun)"/>
+  <!-- Distant horizon ridge -->
+  <path d="M0 680 Q 480 645 960 670 T 1920 658 L 2304 665 L 2304 768 L 0 768 Z" fill="#123d42" opacity="0.72"/>
+  <!-- Road / horizon band -->
+  <rect x="0" y="728" width="2304" height="44" fill="#0b2f36"/>
+  <!-- Simple truck silhouette in warm light in the upper right -->
+  <g transform="translate(1520, 565)" fill="#0a292f">
+    <!-- Cargo box -->
+    <rect x="0" y="20" width="290" height="122" rx="8"/>
+    <!-- Cab -->
+    <path d="M302 52 L378 52 L408 94 L408 142 L302 142 Z"/>
+    <!-- Warm highlight on top/front -->
+    <path d="M4 24 L286 24 L286 30 L4 30 Z" fill="#f0f2e8" opacity="0.45"/>
+    <path d="M304 54 L375 54 L403 93 L396 96 L372 60 L304 60 Z" fill="#f0f2e8" opacity="0.5"/>
+    <!-- Cab window -->
+    <path d="M318 64 L368 64 L388 94 L318 94 Z" fill="#d6e6e2" opacity="0.55"/>
+    <!-- Wheels -->
+    <circle cx="72" cy="146" r="24" fill="#04191e"/>
+    <circle cx="72" cy="146" r="10" fill="#7c9c97" opacity="0.45"/>
+    <circle cx="236" cy="146" r="24" fill="#04191e"/>
+    <circle cx="236" cy="146" r="10" fill="#7c9c97" opacity="0.45"/>
+    <circle cx="358" cy="146" r="24" fill="#04191e"/>
+    <circle cx="358" cy="146" r="10" fill="#7c9c97" opacity="0.45"/>
+  </g>
+  <!-- Continuous dark teal-blue lower half -->
+  <rect x="0" y="768" width="2304" height="768" fill="url(#lower)"/>
+</svg>

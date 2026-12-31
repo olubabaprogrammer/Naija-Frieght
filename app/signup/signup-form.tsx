@@ -26,7 +26,17 @@ export function SignupForm() {
 
       <div className="field">
         <label htmlFor="phone">Phone number</label>
-        <input id="phone" name="phone" type="tel" autoComplete="tel" required />
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          aria-describedby="phone_help"
+          required
+        />
+        <p className="meta" id="phone_help">
+          We text you here about your bookings and payments.
+        </p>
       </div>
 
       <div className="field">

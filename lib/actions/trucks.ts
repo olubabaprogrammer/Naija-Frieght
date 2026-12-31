@@ -185,6 +185,15 @@ export async function deleteTruck(
     p_truck_id: truckId,
   })
 
+  // A payment protects its trip and its truck (015_protect_payments.sql).
+  // Older Postgres versions report that as 23503, newer ones as 23001.
+  if (error?.code === '23503' || error?.code === '23001') {
+    return {
+      error:
+        'This truck has trips with payments, so it cannot be deleted. The payment records have to be kept.',
+    }
+  }
+
   if (error) {
     // The database function explains why the truck cannot be deleted.
     return { error: error.message }

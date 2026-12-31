@@ -10,6 +10,7 @@ import { RouteMapClient } from '@/app/components/route-map-client'
 import { ShipmentTimeline } from '@/app/components/shipment-timeline'
 import { requireProfile } from '@/lib/dashboard'
 import { formatDateTime, formatNaira, formatNumber } from '@/lib/format'
+import { payoutLabel } from '@/lib/payments/payout'
 import {
   getShipmentEvents,
   getShipmentMatch,
@@ -25,7 +26,6 @@ import {
   canReportProblem,
   currentStage,
   currentStageLabel,
-  isDisputed,
   nextStage,
   STAGE_BUTTON_LABELS,
   type ActorRole,
@@ -104,7 +104,6 @@ export default async function ShipmentPage({
   }
 
   const stage = currentStage(events)
-  const disputed = isDisputed(events)
   const next = nextStage(stage)
 
   const advancePermission = canAdvance(role, stage, paymentState)
@@ -194,7 +193,7 @@ export default async function ShipmentPage({
             ) : null}
             <p className="meta">
               <strong>Payment:</strong>{' '}
-              <span className={`badge badge--${payoutBadge(paymentState)}`}>
+              <span className={`badge badge--${paymentState.payout_status}`}>
                 {payoutLabel(paymentState)}
               </span>
             </p>
@@ -210,7 +209,7 @@ export default async function ShipmentPage({
             ) : null}
             {payment?.released_at ? (
               <p className="meta">
-                <strong>Released:</strong> {formatDateTime(payment.released_at)}
+                <strong>Payout approved:</strong> {formatDateTime(payment.released_at)}
               </p>
             ) : null}
           </div>
@@ -264,16 +263,36 @@ export default async function ShipmentPage({
       <section className="section">
         <h2>What you can do</h2>
 
-        {disputed ? (
+        {paymentState.payout_status === 'disputed' ? (
           <FormMessage kind="error">
             Under review: the farmer reported a problem on this shipment, so the
             payment is disputed and the shipment is on hold.
           </FormMessage>
         ) : null}
 
+        {stage === 'arrived' &&
+        payment?.status === 'paid' &&
+        payment.payout_status === 'held' &&
+        payment.auto_approve_at ? (
+          <FormMessage kind="info">
+            {role === 'farmer'
+              ? `Please confirm the delivery or report a problem before ${formatDateTime(payment.auto_approve_at)}. If you do neither, the delivery is confirmed and the payout to the truck owner is approved automatically.`
+              : `If the farmer does not confirm the delivery or report a problem before ${formatDateTime(payment.auto_approve_at)}, your payout is approved automatically.`}
+          </FormMessage>
+        ) : null}
+
         {paymentState.payout_status === 'released' ? (
           <FormMessage kind="success">
-            Payment released to truck owner.
+            The payout to the truck owner is approved. We send the money
+            separately, so it can take a while to arrive.
+          </FormMessage>
+        ) : null}
+
+        {paymentState.payout_status === 'refunded' ? (
+          <FormMessage kind="success">
+            {paymentState.status === 'failed'
+              ? 'The payment was refunded to the farmer.'
+              : 'The refund to the farmer is approved. We send the money separately, so it can take a while to arrive.'}
           </FormMessage>
         ) : null}
 
@@ -311,7 +330,7 @@ export default async function ShipmentPage({
             ) : (
               <div>
                 <button className="button" type="button" disabled>
-                  Confirm delivery and release payment
+                  Confirm delivery and approve payout
                 </button>
                 <p className="meta">
                   {confirmPermission.reason ??
@@ -335,20 +354,4 @@ export default async function ShipmentPage({
       <p className="meta">The current stage is {currentStageLabel(events)}.</p>
     </main>
   )
-}
-
-// The badge of the payment state: the money is held, released or disputed.
-function payoutBadge(payment: PaymentState): string {
-  if (payment.payout_status === 'disputed') return 'disputed'
-  if (payment.payout_status === 'released') return 'released'
-
-  return 'held'
-}
-
-function payoutLabel(payment: PaymentState): string {
-  if (payment.payout_status === 'disputed') return 'Under review'
-  if (payment.payout_status === 'released') return 'Payment released'
-  if (payment.status !== 'paid') return 'Waiting for payment'
-
-  return 'Payment held'
 }

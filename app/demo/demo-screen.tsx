@@ -52,105 +52,125 @@ export function DemoScreen() {
   }
 
   return (
-    <div className="page page--wide demo">
-      <header className="page-header">
-        <div>
-          <h1>Try the demo</h1>
-          <p className="subtitle">
-            The real matching engine, on sample data. Nothing is saved.
-          </p>
-        </div>
-      </header>
+    <div
+      className="dashboard-shell dashboard-shell--enter demo-shell"
+      id="demo-content"
+    >
+      <div className="dashboard-shell__inner">
+        {role === null ? (
+          <section className="demo-picker" aria-labelledby="demo-who-title">
+            <div className="demo-picker__top">
+              <p className="demo-eyebrow">
+                Try the demo
+                <span className="demo-eyebrow__line" aria-hidden="true" />
+              </p>
+              <span className="badge demo-pill">Demo · sample data</span>
+            </div>
 
-      <p className="demo-note">Demo data. Nothing is saved.</p>
+            <h1 id="demo-who-title" className="demo-headline">
+              Who <em className="demo-accent">are</em> you?
+            </h1>
+            <p className="subtitle demo-picker__subtitle">
+              Pick a side to test the matching engine. You can switch sides at
+              any time.
+            </p>
+            <p className="meta demo-picker__note">
+              The real matching engine, on sample data. Nothing is saved.
+            </p>
 
-      {role === null ? (
-        <section className="section">
-          <h2>Who are you?</h2>
-          <p className="meta">
-            Pick a side. On the farmer side you can send a request to the
-            truck owner, then switch sides to answer it as the owner. You can
-            change your mind at any time.
-          </p>
+            <div className="demo-split">
+              <div className="demo-split__side">
+                <button
+                  className="button button--secondary demo-choice-button"
+                  type="button"
+                  onClick={() => setRole('farmer')}
+                >
+                  I&apos;m a farmer
+                </button>
+                <p className="demo-split__detail">
+                  Post a load, check which trucks fit, and send a booking
+                  request.
+                </p>
+              </div>
 
-          <div className="demo-role-picker">
+              <div className="demo-split__divider" aria-hidden="true" />
+
+              <div className="demo-split__side">
+                <button
+                  className="button button--secondary demo-choice-button"
+                  type="button"
+                  onClick={() => setRole('truck_owner')}
+                >
+                  I&apos;m a truck owner
+                </button>
+                <p className="demo-split__detail">
+                  Post a trip, review incoming load requests, and accept or
+                  decline.
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {role !== null && now === null ? (
+          <section className="section">
+            <p className="meta">Preparing the sample data...</p>
+          </section>
+        ) : null}
+
+        {role === 'farmer' && now ? (
+          <FarmerDemo now={now} handoff={handoff} onRequest={requestTruck} />
+        ) : null}
+
+        {role === 'truck_owner' && now ? (
+          <TruckOwnerDemo
+            now={now}
+            handoff={handoff}
+            onRespond={respondToRequest}
+          />
+        ) : null}
+
+        {role !== null ? (
+          <div className="demo-role-actions">
             <button
-              className="button"
+              className="button button--small"
               type="button"
-              onClick={() => setRole('farmer')}
+              onClick={() =>
+                setRole(role === 'farmer' ? 'truck_owner' : 'farmer')
+              }
             >
-              I&apos;m a farmer
+              {role === 'farmer'
+                ? 'Switch to the truck owner'
+                : 'Switch to the farmer'}
             </button>
 
             <button
-              className="button button--secondary"
+              className="button button--secondary button--small"
               type="button"
-              onClick={() => setRole('truck_owner')}
+              onClick={startOver}
             >
-              I&apos;m a truck owner
+              Start the demo again
             </button>
           </div>
+        ) : null}
+
+        <section className="demo-cta demo-cta--lower">
+          <h2>Ready to use it for real?</h2>
+          <p className="subtitle">
+            Sign up as a farmer or as a truck owner and post your first load or
+            trip.
+          </p>
+
+          <div className="landing-actions">
+            <Link className="button button--secondary" href="/signup">
+              Sign up
+            </Link>
+            <Link className="button button--secondary" href="/login">
+              Log in
+            </Link>
+          </div>
         </section>
-      ) : null}
-
-      {role !== null && now === null ? (
-        <section className="section">
-          <p className="meta">Preparing the sample data...</p>
-        </section>
-      ) : null}
-
-      {role === 'farmer' && now ? (
-        <FarmerDemo now={now} handoff={handoff} onRequest={requestTruck} />
-      ) : null}
-
-      {role === 'truck_owner' && now ? (
-        <TruckOwnerDemo
-          now={now}
-          handoff={handoff}
-          onRespond={respondToRequest}
-        />
-      ) : null}
-
-      {role !== null ? (
-        <div className="demo-role-actions">
-          <button
-            className="button button--small"
-            type="button"
-            onClick={() =>
-              setRole(role === 'farmer' ? 'truck_owner' : 'farmer')
-            }
-          >
-            {role === 'farmer'
-              ? 'Switch to the truck owner'
-              : 'Switch to the farmer'}
-          </button>
-
-          <button
-            className="button button--secondary button--small"
-            type="button"
-            onClick={startOver}
-          >
-            Start the demo again
-          </button>
-        </div>
-      ) : null}
-
-      <section className="section demo-cta">
-        <h2>Ready to use it for real?</h2>
-        <p className="subtitle">
-          Sign up as a farmer or as a truck owner and post your first load or
-          trip.
-        </p>
-
-        <div className="landing-actions">
-          <Link className="button" href="/signup">
-            Sign up
-          </Link>
-          <Link className="button button--secondary" href="/login">
-            Log in
-          </Link>
-        </div>
-      </section>
+      </div>
     </div>
   )
 }

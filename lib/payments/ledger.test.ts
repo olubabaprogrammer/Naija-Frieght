@@ -11,6 +11,8 @@ type FakeRow = {
   currency: string
   reference: string
   payer_id: string
+  match_id: string
+  payout_status: string
 }
 
 type FakeState = {
@@ -27,55 +29,38 @@ function createFakeClient(state: FakeState): SupabaseClient {
       return builder
     },
     update(values: Record<string, unknown>) {
-      const apply = (filters: Array<[string, unknown]>) => {
-        const matches = filters.every(
-          ([filterColumn, filterValue]) =>
-            state.row !== null &&
-            state.row[filterColumn as keyof FakeRow] === filterValue,
-        )
+      const filters: Array<(row: FakeRow) => boolean> = []
+      const chain = {
+        eq(column: keyof FakeRow, value: unknown) {
+          filters.push((row) => row[column] === value)
+          return chain
+        },
+        in(column: keyof FakeRow, values: unknown[]) {
+          filters.push((row) => values.includes(row[column]))
+          return chain
+        },
+        async select() {
+          const row = state.row
 
-        if (matches && state.row) {
-          state.updates.push(values)
-          state.row = { ...state.row, ...values } as FakeRow
-          return [{ id: state.row.id }]
-        }
-
-        return []
-      }
-
-      return {
-        eq(column: string, value: unknown) {
-          return {
-            eq(nextColumn: string, nextValue: unknown) {
-              return {
-                select() {
-                  return {
-                    then(onFulfilled: (result: unknown) => unknown) {
-                      const changed = apply([
-                        [column, value],
-                        [nextColumn, nextValue],
-                      ])
-
-                      return Promise.resolve({
-                        data: changed,
-                        error: null,
-                      }).then(onFulfilled)
-                    },
-                  }
-                },
-              }
-            },
+          if (!row || !filters.every((matches) => matches(row))) {
+            return { data: [], error: null }
           }
+
+          state.updates.push(values)
+          state.row = { ...row, ...values } as FakeRow
+
+          return { data: [{ id: row.id }], error: null }
         },
       }
-    },
-    eq(column: string, value: unknown) {
-      return {
-        maybeSingle() {
-          const row =
-            state.row !== null && state.row.reference === value ? state.row : null
 
-          return Promise.resolve({ data: row, error: null })
+      return chain
+    },
+    eq(column: keyof FakeRow, value: unknown) {
+      return {
+        async maybeSingle() {
+          const row = state.row?.[column] === value ? state.row : null
+
+          return { data: row, error: null }
         },
       }
     },
@@ -88,6 +73,10 @@ function createFakeClient(state: FakeState): SupabaseClient {
   } as unknown as SupabaseClient
 }
 
+const matchId = '3f2b8c1d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
+const olderReference = 'naf-3f2b8c1d4e5f-older-aaaaaa'
+const newerReference = 'naf-3f2b8c1d4e5f-newer-bbbbbb'
+
 const pendingPayment: FakeRow = {
   id: 'payment-1',
   status: 'pending',
@@ -95,6 +84,8 @@ const pendingPayment: FakeRow = {
   currency: 'NGN',
   reference: 'naf-ref-1',
   payer_id: 'farmer-1',
+  match_id: matchId,
+  payout_status: 'held',
 }
 
 const successData = {
@@ -230,6 +221,70 @@ describe('markPaid', () => {
 
     expect(result.ok).toBe(false)
     expect(result.error).toContain('does not belong to you')
+    expect(state.updates).toHaveLength(0)
+  })
+
+  it('records money paid through an older checkout of the same match', async () => {
+    state.row = { ...pendingPayment, reference: newerReference }
+
+    const result = await markPaid(
+      olderReference,
+      { ...successData, metadata: { match_id: matchId } },
+      createFakeClient(state),
+    )
+
+    expect(result).toMatchObject({ ok: true, alreadyPaid: false })
+    expect(state.row).toMatchObject({
+      status: 'paid',
+      reference: olderReference,
+    })
+  })
+
+  it('still checks the amount and the payer of an older checkout', async () => {
+    state.row = { ...pendingPayment, reference: newerReference }
+    const data = { ...successData, metadata: { match_id: matchId } }
+    const client = createFakeClient(state)
+
+    const wrongAmount = await markPaid(olderReference, { ...data, amount: 1 }, client)
+    const wrongPayer = await markPaid(olderReference, data, client, 'someone-else')
+
+    expect(wrongAmount.error).toContain('does not match')
+    expect(wrongPayer.error).toContain('does not belong to you')
+    expect(state.updates).toHaveLength(0)
+  })
+
+  it('reports a second charge for a match that is already paid', async () => {
+    state.row = { ...pendingPayment, status: 'paid', reference: olderReference }
+    const data = { ...successData, metadata: { match_id: matchId } }
+    const client = createFakeClient(state)
+
+    const second = await markPaid(newerReference, data, client)
+    const repeated = await markPaid(olderReference, data, client)
+
+    expect(second).toMatchObject({
+      ok: true,
+      duplicateCharge: true,
+      reference: olderReference,
+    })
+    expect(repeated).toMatchObject({ ok: true, duplicateCharge: false })
+    expect(state.updates).toHaveLength(0)
+  })
+
+  it('records a success that follows a failed try', async () => {
+    state.row = { ...pendingPayment, status: 'failed' }
+
+    const result = await markPaid('naf-ref-1', successData, createFakeClient(state))
+
+    expect(result.ok).toBe(true)
+    expect(state.row?.status).toBe('paid')
+  })
+
+  it('never brings a refunded payment back', async () => {
+    state.row = { ...pendingPayment, status: 'failed', payout_status: 'refunded' }
+
+    const result = await markPaid('naf-ref-1', successData, createFakeClient(state))
+
+    expect(result.ok).toBe(false)
     expect(state.updates).toHaveLength(0)
   })
 

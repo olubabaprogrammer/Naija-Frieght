@@ -66,9 +66,17 @@ export function TruckOwnerDemo({
   const [runId, setRunId] = useState(0)
 
   return (
-    <div className="demo-paths">
+    <div className="demo-paths label-caps-scope">
+      <header className="demo-dashboard-head">
+        <p className="demo-dashboard-head__eyebrow">Truck owner dashboard</p>
+        <p className="demo-dashboard-head__greeting">Welcome back,</p>
+        <p className="demo-dashboard-head__name">{data.ownerDriver.name}</p>
+        <p className="demo-dashboard-head__subtitle">
+          Manage your fleet, post trips and keep the shipments moving.
+        </p>
+      </header>
       <section className="section">
-        <h2>Your driver dashboard</h2>
+        <h2 className="label-caps">Your driver dashboard</h2>
         <p className="meta">
           This is the card farmers see before they book your truck. Keep your
           photo, phone number and description up to date so they know who is
@@ -82,25 +90,25 @@ export function TruckOwnerDemo({
             <span className="profile-stat__value">
               {data.ownerDriver.rating.toFixed(1)} ★
             </span>
-            <span className="profile-stat__label">Rating</span>
+            <span className="profile-stat__label label-caps">Rating</span>
           </li>
           <li className="profile-stat">
             <span className="profile-stat__value">
               {formatNumber(data.ownerDriver.trips_completed)}
             </span>
-            <span className="profile-stat__label">Trips completed</span>
+            <span className="profile-stat__label label-caps">Trips completed</span>
           </li>
           <li className="profile-stat">
             <span className="profile-stat__value">
               {data.ownerDriver.years_experience}
             </span>
-            <span className="profile-stat__label">Years on the road</span>
+            <span className="profile-stat__label label-caps">Years on the road</span>
           </li>
           <li className="profile-stat">
             <span className="profile-stat__value">
               {data.ownerDriver.home_base}
             </span>
-            <span className="profile-stat__label">Home base</span>
+            <span className="profile-stat__label label-caps">Home base</span>
           </li>
         </ul>
 
@@ -112,7 +120,7 @@ export function TruckOwnerDemo({
 
       {incomingRequest ? (
         <section className="section">
-          <h2>Request from a farmer</h2>
+          <h2 className="label-caps">Request from a farmer</h2>
           <p className="meta">
             A farmer asked your truck to carry this load. This is the request
             sent from the farmer side of the demo.
@@ -163,7 +171,7 @@ export function TruckOwnerDemo({
       ) : null}
 
       <section className="section">
-        <h2>Your trip</h2>
+        <h2 className="label-caps">Your trip</h2>
         <p className="meta">
           This is one of the sample trips. The engine checks every load around
           it against the space, the route and the deadline.
@@ -172,29 +180,29 @@ export function TruckOwnerDemo({
         <div className="grid-2">
           <div>
             <p className="meta">
-              <strong>Route:</strong> {data.ownerTrip.origin} to{' '}
+              <strong className="label-caps">Route:</strong> {data.ownerTrip.origin} to{' '}
               {data.ownerTrip.destination}
             </p>
             <p className="meta">
-              <strong>Departs:</strong>{' '}
+              <strong className="label-caps">Departs:</strong>{' '}
               {formatDateTime(data.ownerTrip.departs_at)}
             </p>
           </div>
 
           <div>
             <p className="meta">
-              <strong>Space left:</strong>{' '}
+              <strong className="label-caps">Space left:</strong>{' '}
               {formatNumber(data.ownerTrip.remaining_capacity_kg)} kg
             </p>
             <p className="meta">
-              <strong>Carries:</strong>{' '}
+              <strong className="label-caps">Carries:</strong>{' '}
               {data.ownerTrip.truck_load_type_ids
                 .map((loadType) => loadType.replace(/_/g, ' '))
                 .join(', ')}
             </p>
             {data.ownerTrip.full_truck_price ? (
               <p className="meta">
-                <strong>Full-truck price:</strong>{' '}
+                <strong className="label-caps">Full-truck price:</strong>{' '}
                 {formatNaira(data.ownerTrip.full_truck_price)}
               </p>
             ) : null}
@@ -238,7 +246,7 @@ export function TruckOwnerDemo({
       </section>
 
       <section className="section">
-        <h2>Loads that fit</h2>
+        <h2 className="label-caps">Loads that fit</h2>
 
         {fitting.length === 0 ? (
           <p className="meta">None of the loads fit this trip.</p>
@@ -247,7 +255,7 @@ export function TruckOwnerDemo({
         <ol className="demo-matches">
           {fitting.map((result) => (
             <li className="demo-match" key={result.load.id}>
-              <p className="demo-match__rank">
+              <p className="demo-match__rank label-caps">
                 {result.load.load_type_id.replace(/_/g, ' ')}
               </p>
               <p className="demo-match__route">
@@ -272,7 +280,7 @@ export function TruckOwnerDemo({
       </section>
 
       <section className="section">
-        <h2>Loads that do not fit</h2>
+        <h2 className="label-caps">Loads that do not fit</h2>
 
         {notFitting.length === 0 ? (
           <p className="meta">Every load fits this trip.</p>
@@ -296,7 +304,7 @@ export function TruckOwnerDemo({
                         ✗
                       </span>
                       <span className="demo-check__body">
-                        <span className="demo-check__label">{check.label}</span>
+                        <span className="demo-check__label label-caps">{check.label}</span>
                         <span className="demo-check__detail">{check.detail}</span>
                       </span>
                     </li>
@@ -309,7 +317,7 @@ export function TruckOwnerDemo({
 
       {journeyLoad ? (
         <section className="section">
-          <h2>Simulate the rest of the journey</h2>
+          <h2 className="label-caps">Simulate the rest of the journey</h2>
           <p className="meta">
             {acceptedLoad
               ? 'The journey you accepted from the farmer, one step at a time.'

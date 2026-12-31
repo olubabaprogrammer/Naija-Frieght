@@ -1,7 +1,7 @@
 // The public landing page: everybody may see it, and the buttons follow the session.
 
 import type { Metadata } from 'next'
-import { LandingPage } from '@/app/components/landing-page'
+import { LandingPage } from '@/app/components/landing-v2/landing-page'
 import { isAdmin } from '@/lib/admin/access'
 import { dashboardRedirect, type ProfileRole } from '@/lib/auth/redirects'
 import { getCurrentProfile } from '@/lib/auth/session'

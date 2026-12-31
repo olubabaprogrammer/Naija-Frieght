@@ -31,6 +31,16 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '3mb',
     },
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: '/',
+          destination: '/landing/index.html',
+        },
+      ],
+    }
+  },
   async headers() {
     return [
       {

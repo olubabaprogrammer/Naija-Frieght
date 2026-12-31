@@ -5,6 +5,7 @@ import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatKobo } from '@/lib/format'
 import { getOwnerRequests } from '@/lib/queries/matches'
+import { payoutLabel } from '@/lib/payments/payout'
 import { getPaymentsForMatches } from '@/lib/queries/payments'
 import { getShipmentEventsForMatches } from '@/lib/queries/shipments'
 import { getOwnerTrips } from '@/lib/queries/trucks'
@@ -14,14 +15,6 @@ import {
 } from '@/lib/shipments/stages'
 
 export const dynamic = 'force-dynamic'
-
-function payoutLabel(payoutStatus: string): string {
-  if (payoutStatus === 'released') return 'Payment released'
-  if (payoutStatus === 'disputed') return 'Under review'
-  if (payoutStatus === 'refunded') return 'Refunded'
-
-  return 'Payment held'
-}
 
 export default async function TruckOwnerShipmentsPage() {
   const { profile } = await requireProfile('truck_owner')
@@ -127,7 +120,7 @@ export default async function TruckOwnerShipmentsPage() {
                     <p className="meta">
                       Payout:{' '}
                       <span className={`badge badge--${payoutStatus}`}>
-                        {payoutLabel(payoutStatus)}
+                        {payoutLabel(payment)}
                       </span>
                     </p>
                   </div>

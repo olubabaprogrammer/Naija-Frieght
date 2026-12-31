@@ -2,6 +2,7 @@
 // the browser. Nothing is read from or written to the database.
 
 import type { Metadata } from 'next'
+import { DemoNav } from '@/app/components/demo-nav'
 import { DemoScreen } from './demo-screen'
 
 export const metadata: Metadata = {
@@ -11,5 +12,10 @@ export const metadata: Metadata = {
 }
 
 export default function DemoPage() {
-  return <DemoScreen />
+  return (
+    <>
+      <DemoNav />
+      <DemoScreen />
+    </>
+  )
 }

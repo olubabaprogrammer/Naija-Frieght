@@ -101,9 +101,9 @@ export default async function TruckOwnerOverviewPage() {
           </div>
 
           <div className="stat-card">
-            <p className="stat-card__label">Money released</p>
+            <p className="stat-card__label">Payouts approved</p>
             <p className="stat-card__value">{summary.releasedLabel}</p>
-            <p className="stat-card__meta">Released to you</p>
+            <p className="stat-card__meta">Approved to be sent to you</p>
           </div>
         </div>
       </section>

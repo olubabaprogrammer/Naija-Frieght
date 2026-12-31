@@ -1,4 +1,5 @@
-// Farmer overview: the welcome, the stat cards, what needs action and the latest activity.
+// Farmer overview: the summary strip, what needs action, the latest activity
+// and the profile section.
 
 import Link from 'next/link'
 import { FormMessage } from '@/app/components/form-message'
@@ -7,7 +8,6 @@ import { OfferActions } from '@/app/marketplace/offer-actions'
 import { requireProfile } from '@/lib/dashboard'
 import { summarizeFarmerDashboard } from '@/lib/farmer/summary'
 import { formatDateTime } from '@/lib/format'
-import { displayName } from '@/lib/profile/display-name'
 import { getFarmerSummaryData } from '@/lib/queries/farmer-summary'
 import { PayNowButton } from './pay-now-button'
 
@@ -17,62 +17,58 @@ export default async function FarmerOverviewPage() {
   const { user, profile } = await requireProfile('farmer')
   const { data, error } = await getFarmerSummaryData(profile.id)
   const summary = summarizeFarmerDashboard(data)
-  const name = displayName(profile.full_name, user.email, profile.role)
+
+  // Escrow becomes the hero number when there is money held; the shipments in
+  // progress count still stays visible as the fourth quiet figure.
+  const escrowIsHero = summary.escrowKobo > 0
+  const heroLabel = escrowIsHero
+    ? 'Money held in escrow'
+    : 'Shipments in progress'
+  const heroValue = escrowIsHero
+    ? summary.escrowLabel
+    : String(summary.inProgress)
+
+  const quietFigures = [
+    { label: 'Open loads', value: String(summary.openLoads) },
+    { label: 'Pending requests', value: String(summary.pendingRequests) },
+    { label: 'Delivered', value: String(summary.delivered) },
+    ...(escrowIsHero
+      ? [
+          {
+            label: 'Shipments in progress',
+            value: String(summary.inProgress),
+          },
+        ]
+      : []),
+  ]
 
   return (
     <>
       {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
-      <section className="section dashboard-welcome">
-        <div>
-          <h2 className="dashboard-welcome__title">Welcome, {name}</h2>
-          <p className="subtitle">
-            Role: <span className="badge">Farmer</span>
-          </p>
+      <section className="section dashboard-summary" aria-label="At a glance">
+        <div className="dashboard-summary__main">
+          <p className="dashboard-summary__label">{heroLabel}</p>
+          <p className="dashboard-summary__value">{heroValue}</p>
         </div>
 
-        <Link className="button" href="/farmer/loads/new">
-          Post a load
-        </Link>
-      </section>
+        <dl className="dashboard-summary__figures">
+          {quietFigures.map((figure) => (
+            <div className="dashboard-summary__figure" key={figure.label}>
+              <dt>{figure.label}</dt>
+              <dd>{figure.value}</dd>
+            </div>
+          ))}
+        </dl>
 
-      <section className="section">
-        <h2>At a glance</h2>
-
-        <div className="stat-grid">
-          <div className="stat-card">
-            <p className="stat-card__label">Open loads</p>
-            <p className="stat-card__value">{summary.openLoads}</p>
-            <p className="stat-card__meta">Waiting for a truck</p>
-          </div>
-
-          <div className="stat-card">
-            <p className="stat-card__label">Pending requests</p>
-            <p className="stat-card__value">{summary.pendingRequests}</p>
-            <p className="stat-card__meta">Waiting for an answer</p>
-          </div>
-
-          <div className="stat-card">
-            <p className="stat-card__label">Shipments in progress</p>
-            <p className="stat-card__value">{summary.inProgress}</p>
-            <p className="stat-card__meta">On the road now</p>
-          </div>
-
-          <div className="stat-card">
-            <p className="stat-card__label">Delivered</p>
-            <p className="stat-card__value">{summary.delivered}</p>
-            <p className="stat-card__meta">Completed shipments</p>
-          </div>
-
-          <div className="stat-card">
-            <p className="stat-card__label">Money held in escrow</p>
-            <p className="stat-card__value">{summary.escrowLabel}</p>
-            <p className="stat-card__meta">Released on delivery</p>
-          </div>
+        <div className="dashboard-summary__action">
+          <Link className="button" href="/farmer/loads/new">
+            Post a load
+          </Link>
         </div>
       </section>
 
-      <section className="section">
+      <section className="section dashboard-action-needed">
         <h2>Action needed</h2>
 
         {summary.actionNeeded.length === 0 ? (
@@ -117,14 +113,7 @@ export default async function FarmerOverviewPage() {
         )}
       </section>
 
-      <MyProfile
-        profile={profile}
-        email={user.email}
-        title="My profile"
-        description="This is how truck owners see you when you ask them to carry a load."
-      />
-
-      <section className="section">
+      <section className="section dashboard-activity-section">
         <h2>Recent activity</h2>
 
         {summary.activity.length === 0 ? (
@@ -153,6 +142,13 @@ export default async function FarmerOverviewPage() {
           </ul>
         )}
       </section>
+
+      <MyProfile
+        profile={profile}
+        email={user.email}
+        title="My profile"
+        description="This is how truck owners see you when you ask them to carry a load."
+      />
     </>
   )
 }

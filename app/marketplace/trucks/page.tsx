@@ -79,7 +79,7 @@ export default async function MarketplaceTrucksPage({
       <section className="section">
         <div className="dashboard-section-head">
           <div>
-            <h2>Available trucks</h2>
+            <h2 className="label-caps">Available trucks</h2>
             <p className="meta">
               {boardResult.total}{' '}
               {boardResult.total === 1 ? 'open truck' : 'open trucks'} leaving

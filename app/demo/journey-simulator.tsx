@@ -120,12 +120,14 @@ export function JourneySimulator({
   perspective,
   startAt,
   autoStart = false,
+  onStart,
 }: {
   load: MatchLoad
   trip: MatchTrip
   perspective: Perspective
   startAt: string
   autoStart?: boolean
+  onStart?: () => void
 }) {
   const steps = useMemo(
     () => buildSteps(startAt, load, perspective),
@@ -153,6 +155,11 @@ export function JourneySimulator({
   const paid = step >= 2
   const released = step >= 7
   const complete = step === steps.length - 1
+
+  function advance() {
+    if (step < 0) onStart?.()
+    setStep((value) => Math.min(value + 1, steps.length - 1))
+  }
 
   // The stage the simulated journey is at, which is where the truck is shown
   // on the map.
@@ -199,7 +206,7 @@ export function JourneySimulator({
         <button
           className="button"
           type="button"
-          onClick={() => setStep((value) => Math.min(value + 1, steps.length - 1))}
+          onClick={advance}
           disabled={complete}
         >
           {step < 0

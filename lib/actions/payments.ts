@@ -8,6 +8,7 @@ import type { ActionState } from '@/lib/auth/types'
 import { databaseErrorMessage } from '@/lib/actions/helpers'
 import { requireProfile } from '@/lib/dashboard'
 import { initializeTransaction, toKobo } from '@/lib/payments/paystack'
+import { buildReference } from '@/lib/payments/reference'
 import { createClient } from '@/lib/supabase/server'
 import { getAdminClient } from '@/lib/supabase/admin'
 
@@ -22,14 +23,6 @@ function getAppUrl(): string {
   }
 
   return appUrl.replace(/\/+$/, '')
-}
-
-// A reference Paystack will accept: letters, digits and dashes only.
-function buildReference(matchId: string): string {
-  const stamp = Date.now().toString(36)
-  const noise = Math.random().toString(36).slice(2, 8)
-
-  return `naf-${matchId.replace(/-/g, '').slice(0, 12)}-${stamp}-${noise}`
 }
 
 // Starts a payment for an accepted match and sends the farmer to Paystack.
@@ -113,7 +106,7 @@ export async function startPayment(
   // reference so Paystack never sees the same reference twice.
   const { data: existing, error: existingError } = await admin
     .from('payments')
-    .select('id, status, reference')
+    .select('id, status, payout_status')
     .eq('match_id', matchId)
     .maybeSingle()
 
@@ -129,11 +122,17 @@ export async function startPayment(
   const existingPayment = (existing ?? null) as {
     id: string
     status: string
-    reference: string
+    payout_status: string
   } | null
 
   if (existingPayment?.status === 'paid') {
     return { error: 'This request has already been paid for.' }
+  }
+
+  if (existingPayment && existingPayment.payout_status !== 'held') {
+    return {
+      error: `The payment for this request was closed (${existingPayment.payout_status}), so it cannot be paid again.`,
+    }
   }
 
   const reference = buildReference(matchId)
@@ -142,10 +141,15 @@ export async function startPayment(
     // The pending payment is taken up again with a new reference, because
     // Paystack will not accept the same reference twice. The amount is
     // written again as well, so the row always says what was asked for.
-    const { error: updateError } = await admin
+    //
+    // The webhook may mark the row as paid at this very moment, so a paid row
+    // is never written over.
+    const { data: updated, error: updateError } = await admin
       .from('payments')
       .update({ reference, amount_kobo: amountKobo, status: 'pending' })
       .eq('id', existingPayment.id)
+      .neq('status', 'paid')
+      .select('id')
 
     if (updateError) {
       return {
@@ -154,6 +158,10 @@ export async function startPayment(
           action: 'update',
         }),
       }
+    }
+
+    if (!updated?.length) {
+      return { error: 'This request has already been paid for.' }
     }
   } else {
     const { error: insertError } = await admin.from('payments').insert({

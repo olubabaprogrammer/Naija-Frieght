@@ -2,8 +2,10 @@
 
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
+import { sendNotificationsAfterResponse } from '@/lib/notifications/send'
 import { markPaid } from '@/lib/payments/ledger'
 import { verifyWebhookSignature } from '@/lib/payments/paystack'
+import { matchIdFromTransaction } from '@/lib/payments/reference'
 import { getAdminClient } from '@/lib/supabase/admin'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +20,23 @@ type PaystackEvent = {
     currency?: string
     transaction_id?: number | string
     paid_at?: string | null
+    metadata?: unknown
+    // Only on the refund events.
+    transaction_reference?: string
+    transaction?: { reference?: string }
+    deducted_amount?: number | string
   }
+}
+
+// A refund event names the payment it is about in its own field. The samples
+// of the refund events disagree on which one, so both are read.
+function paymentReference(event: PaystackEvent): string | null {
+  return (
+    event.data?.reference ??
+    event.data?.transaction_reference ??
+    event.data?.transaction?.reference ??
+    null
+  )
 }
 
 export async function POST(request: Request) {
@@ -52,7 +70,7 @@ export async function POST(request: Request) {
   }
 
   const eventType = event.event ?? 'unknown'
-  const reference = event.data?.reference ?? null
+  const reference = paymentReference(event)
 
   // The event id is what makes the webhook idempotent: Paystack may send the
   // same event more than once, and it is only ever stored once. The event
@@ -72,7 +90,7 @@ export async function POST(request: Request) {
     const safePayload = {
       event: eventType,
       reference,
-      amount: event.data?.amount ?? null,
+      amount: event.data?.amount ?? event.data?.deducted_amount ?? null,
       currency: event.data?.currency ?? null,
       status: event.data?.status ?? null,
       paid_at: event.data?.paid_at ?? null,
@@ -107,10 +125,12 @@ export async function POST(request: Request) {
     // audit log is complete, but there is no payment behind it: the event is
     // warned about and acknowledged with a 200, because a 500 would make
     // Paystack send it again and again for a payment that does not exist.
+    let paidKobo: number | null = null
+
     if (reference) {
       const { data: knownPayment, error: lookupError } = await admin
         .from('payments')
-        .select('id')
+        .select('id, amount_kobo')
         .eq('reference', reference)
         .maybeSingle()
 
@@ -125,7 +145,15 @@ export async function POST(request: Request) {
         )
       }
 
-      if (!knownPayment) {
+      paidKobo = knownPayment ? Number(knownPayment.amount_kobo) : null
+
+      // Money paid through an older checkout of a match carries a reference
+      // that was replaced since, so the ledger looks it up by the match.
+      const isOlderCheckout =
+        eventType === 'charge.success' &&
+        matchIdFromTransaction(reference, event.data?.metadata) !== null
+
+      if (!knownPayment && !isOlderCheckout) {
         console.warn(
           `The Paystack event ${eventType} (${eventId}) is about the unknown reference ${reference}. It was stored, but there is no payment to settle.`,
         )
@@ -173,6 +201,15 @@ export async function POST(request: Request) {
           { status: 500 },
         )
       }
+
+      sendNotificationsAfterResponse()
+
+      // A retry would not help here: somebody has to refund the second charge.
+      if (result.duplicateCharge) {
+        console.error(
+          `The farmer was charged twice: ${reference} was paid, but the match was already paid with ${result.reference}. Refund ${reference} in Paystack.`,
+        )
+      }
     }
 
     if (reference) {
@@ -199,6 +236,21 @@ export async function POST(request: Request) {
         eventType === 'charge.refunded' ||
         eventType === 'refund.processed'
       ) {
+        // Part of the money coming back does not make the payment refunded.
+        const refundedKobo = Number(safePayload.amount)
+
+        if (
+          safePayload.amount !== null &&
+          paidKobo !== null &&
+          refundedKobo < paidKobo
+        ) {
+          console.warn(
+            `Paystack refunded ${refundedKobo} of the ${paidKobo} kobo of ${reference}. The payment was left as it is.`,
+          )
+
+          return NextResponse.json({ received: true })
+        }
+
         const { error: refundError } = await admin
           .from('payments')
           .update({ status: 'failed', payout_status: 'refunded' })

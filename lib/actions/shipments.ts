@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import type { ActionState } from '@/lib/auth/types'
 import { databaseErrorMessage } from '@/lib/actions/helpers'
 import { requireProfile } from '@/lib/dashboard'
+import { sendNotificationsAfterResponse } from '@/lib/notifications/send'
 import { createClient } from '@/lib/supabase/server'
 import { STAGE_LABELS, type ShipmentStage } from '@/lib/shipments/stages'
 
@@ -45,6 +46,7 @@ export async function advanceShipment(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidatePath(`/shipments/${matchId}`)
   revalidatePath('/farmer')
   revalidatePath('/farmer/shipments')
@@ -86,6 +88,7 @@ export async function confirmDelivery(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidatePath(`/shipments/${matchId}`)
   revalidatePath('/farmer')
   revalidatePath('/farmer/shipments')
@@ -95,7 +98,7 @@ export async function confirmDelivery(
 
   return {
     error: null,
-    message: 'Delivery confirmed. The payment was released to the truck owner.',
+    message: 'Delivery confirmed. The payout to the truck owner is approved.',
   }
 }
 
@@ -133,6 +136,7 @@ export async function reportProblem(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidatePath(`/shipments/${matchId}`)
   revalidatePath('/farmer')
   revalidatePath('/farmer/shipments')

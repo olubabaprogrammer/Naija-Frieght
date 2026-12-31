@@ -13,7 +13,7 @@ export function ContactLine({
   return (
     <div className="contact-line">
       <p className="meta">
-        <strong>{roleLabel}:</strong> {contact.name?.trim() || 'Name not given'}
+        <strong className="label-caps">{roleLabel}:</strong> {contact.name?.trim() || 'Name not given'}
       </p>
 
       {contact.phone ? (

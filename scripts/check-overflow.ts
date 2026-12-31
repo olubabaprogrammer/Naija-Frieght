@@ -147,19 +147,24 @@ async function main() {
             ? await measure(page)
             : []
 
-        await injectFixture(page)
-        const afterFixture = await page.evaluate(() => {
-          const root = document.documentElement
-          return {
-            scrollWidth: root.scrollWidth,
-            clientWidth: root.clientWidth,
-          }
-        })
-        const fixtureOverflow =
-          afterFixture.scrollWidth > afterFixture.clientWidth
-            ? await measure(page)
-            : []
-        await removeFixture(page)
+        // The static landing page at "/" does not load app/globals.css, so
+        // only run the Next.js app's component wrapping fixture on app routes.
+        let fixtureOverflow: Overflow[] = []
+        if (route !== '/') {
+          await injectFixture(page)
+          const afterFixture = await page.evaluate(() => {
+            const root = document.documentElement
+            return {
+              scrollWidth: root.scrollWidth,
+              clientWidth: root.clientWidth,
+            }
+          })
+          fixtureOverflow =
+            afterFixture.scrollWidth > afterFixture.clientWidth
+              ? await measure(page)
+              : []
+          await removeFixture(page)
+        }
 
         const overflow = [...pageOverflow, ...fixtureOverflow]
 
@@ -171,10 +176,7 @@ async function main() {
         failures += 1
         console.error(`  FAIL ${width}px ${route}`)
         console.error(
-          `       scrollWidth ${Math.max(
-            before.scrollWidth,
-            afterFixture.scrollWidth,
-          )} > clientWidth ${before.clientWidth}`,
+          `       scrollWidth ${before.scrollWidth} > clientWidth ${before.clientWidth}`,
         )
 
         for (const item of overflow.slice(0, 10)) {

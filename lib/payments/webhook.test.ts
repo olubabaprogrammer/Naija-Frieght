@@ -18,6 +18,10 @@ vi.mock('@/lib/payments/ledger', () => ({
   markPaid: mocks.markPaid,
 }))
 
+vi.mock('@/lib/notifications/send', () => ({
+  sendNotificationsAfterResponse: vi.fn(),
+}))
+
 vi.mock('@/lib/supabase/admin', () => ({
   getAdminClient: mocks.getAdminClient,
 }))
@@ -30,7 +34,7 @@ type FakeState = {
   lookupError: { message: string } | null
   // The payment the reference belongs to. Null means the reference is
   // unknown, which is the case the webhook only warns about.
-  knownPayment: { id: string } | null
+  knownPayment: { id: string; amount_kobo?: number } | null
   upserts: Array<{ table: string; row: Record<string, unknown> }>
   updates: Array<{ table: string; values: Record<string, unknown> }>
 }
@@ -226,6 +230,42 @@ describe('the Paystack webhook', () => {
     )
   })
 
+  it.each([
+    { transaction_reference: 'naf-ref-1', amount: '150000' },
+    { transaction: { reference: 'naf-ref-1' }, deducted_amount: 150000 },
+  ])('records a full refund from %j', async (data) => {
+    state.knownPayment = { id: 'payment-1', amount_kobo: 150000 }
+
+    const response = await POST(
+      makeRequest(JSON.stringify({ event: 'refund.processed', data })),
+    )
+
+    expect(response.status).toBe(200)
+    expect(state.updates).toEqual([
+      {
+        table: 'payments',
+        values: { status: 'failed', payout_status: 'refunded' },
+      },
+    ])
+  })
+
+  it('leaves the payment as it is after a partial refund', async () => {
+    state.knownPayment = { id: 'payment-1', amount_kobo: 150000 }
+
+    const response = await POST(
+      makeRequest(
+        JSON.stringify({
+          event: 'refund.processed',
+          data: { transaction_reference: 'naf-ref-1', amount: '50000' },
+        }),
+      ),
+    )
+
+    expect(response.status).toBe(200)
+    expect(state.updates).toHaveLength(0)
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('50000'))
+  })
+
   it('answers 200 for a duplicate event that was handled already', async () => {
     // A duplicate is not an error: the event is left as it is and the
     // payment is already paid.
@@ -258,6 +298,36 @@ describe('the Paystack webhook', () => {
     expect(state.updates).toHaveLength(0)
     // The event is still kept in the audit log.
     expect(state.upserts).toHaveLength(1)
+  })
+
+  it('settles money paid through an older checkout and logs a double charge', async () => {
+    state.knownPayment = null
+    mocks.markPaid.mockResolvedValue({
+      ok: true,
+      alreadyPaid: true,
+      duplicateCharge: true,
+      reference: 'naf-3f2b8c1d4e5f-newer-bbbbbb',
+    })
+
+    const reference = 'naf-3f2b8c1d4e5f-older-aaaaaa'
+    const response = await POST(
+      makeRequest(
+        JSON.stringify({
+          event: 'charge.success',
+          data: {
+            reference,
+            status: 'success',
+            metadata: { match_id: '3f2b8c1d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' },
+          },
+        }),
+      ),
+    )
+
+    expect(response.status).toBe(200)
+    expect(mocks.markPaid).toHaveBeenCalledWith(reference, expect.anything())
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('charged twice'),
+    )
   })
 
   it('answers 200 and warns when the ledger reports the payment as unknown', async () => {

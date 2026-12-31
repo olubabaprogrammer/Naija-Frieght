@@ -41,7 +41,7 @@ export function TruckCard({
       />
 
       <p className="meta">
-        <strong>Departs</strong> {formatRelativeTime(trip.departs_at)} ·{' '}
+        <strong className="label-caps">Departs</strong> {formatRelativeTime(trip.departs_at)} ·{' '}
         {formatDateTime(trip.departs_at)}
       </p>
 

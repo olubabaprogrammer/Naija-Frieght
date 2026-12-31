@@ -14,6 +14,7 @@ import {
 } from '@/lib/forms/number-props'
 import { requireProfile } from '@/lib/dashboard'
 import { resolveMarketplacePrice } from '@/lib/marketplace/price'
+import { sendNotificationsAfterResponse } from '@/lib/notifications/send'
 import {
   getMarketplaceLoad,
   getMarketplaceTrip,
@@ -115,6 +116,7 @@ export async function requestTruckForLoad(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidateMarketplace([`/farmer/loads/${loadId}`, `/marketplace/trucks/${tripId}`])
 
   return {
@@ -205,6 +207,7 @@ export async function offerTripForLoad(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidateMarketplace([`/marketplace/loads/${loadId}`, `/truck-owner/trips`])
 
   return {
@@ -239,6 +242,7 @@ export async function acceptOffer(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidateMarketplace()
 
   return {
@@ -270,6 +274,7 @@ export async function declineOffer(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidateMarketplace()
 
   return { error: null, message: 'Offer declined.' }

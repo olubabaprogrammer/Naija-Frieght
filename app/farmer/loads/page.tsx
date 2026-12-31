@@ -40,13 +40,13 @@ export default async function FarmerLoadsPage({
     filter === 'all' ? loads : loads.filter((load) => load.status === filter)
 
   return (
-    <>
+    <div className="label-caps-scope">
       {error ? <FormMessage kind="error">{error}</FormMessage> : null}
 
       <section className="section">
         <div className="dashboard-section-head">
           <div>
-            <h2>My loads</h2>
+            <h2 className="label-caps">My loads</h2>
             <p className="meta">
               {shownLoads.length} {shownLoads.length === 1 ? 'load' : 'loads'} in
               this list
@@ -128,6 +128,6 @@ export default async function FarmerLoadsPage({
           </ul>
         )}
       </section>
-    </>
+    </div>
   )
 }

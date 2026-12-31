@@ -1,5 +1,8 @@
 // Small formatting helpers for the dates and numbers shown on the dashboards.
 
+// Every time is shown as Nigerian time, wherever the server runs.
+const TIME_ZONE = 'Africa/Lagos'
+
 export function formatDateTime(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
@@ -7,6 +10,7 @@ export function formatDateTime(value: string): string {
   return new Intl.DateTimeFormat('en-NG', {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: TIME_ZONE,
   }).format(date)
 }
 
@@ -14,7 +18,10 @@ export function formatDate(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
 
-  return new Intl.DateTimeFormat('en-NG', { dateStyle: 'medium' }).format(date)
+  return new Intl.DateTimeFormat('en-NG', {
+    dateStyle: 'medium',
+    timeZone: TIME_ZONE,
+  }).format(date)
 }
 
 export function formatNumber(value: number): string {

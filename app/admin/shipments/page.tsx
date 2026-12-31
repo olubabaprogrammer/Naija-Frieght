@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { FormMessage } from '@/app/components/form-message'
 import { requireAdmin } from '@/lib/admin/access'
 import { formatDateTime, formatKobo, formatNaira } from '@/lib/format'
+import { payoutLabel } from '@/lib/payments/payout'
 import { getAdminShipments } from '@/lib/queries/admin'
 import { STAGE_LABELS, type ShipmentStage } from '@/lib/shipments/stages'
 
@@ -11,7 +12,12 @@ export const dynamic = 'force-dynamic'
 
 const PAGE_SIZE = 20
 
-const PAYOUT_STATUSES = ['held', 'released', 'refunded', 'disputed']
+const PAYOUT_STATUSES = [
+  ['held', 'Held'],
+  ['released', 'Payout approved'],
+  ['refunded', 'Refund approved or sent'],
+  ['disputed', 'Under review'],
+]
 
 const STAGES: ShipmentStage[] = [
   'picked_up',
@@ -60,9 +66,9 @@ export default async function AdminShipmentsPage({
             <label htmlFor="payout">Payout status</label>
             <select defaultValue={payoutStatus} id="payout" name="payout">
               <option value="">All</option>
-              {PAYOUT_STATUSES.map((status) => (
+              {PAYOUT_STATUSES.map(([status, label]) => (
                 <option key={status} value={status}>
-                  {status}
+                  {label}
                 </option>
               ))}
             </select>
@@ -160,7 +166,7 @@ export default async function AdminShipmentsPage({
                           <span
                             className={`badge badge--${shipment.payment.payout_status}`}
                           >
-                            {shipment.payment.payout_status}
+                            {payoutLabel(shipment.payment)}
                           </span>
                           <p className="meta">
                             {formatKobo(shipment.payment.amount_kobo)}

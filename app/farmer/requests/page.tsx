@@ -93,7 +93,7 @@ export default async function FarmerRequestsPage() {
   ].filter((error): error is string => Boolean(error))
 
   return (
-    <>
+    <div className="label-caps-scope">
       {errors.length > 0 ? (
         <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
@@ -102,7 +102,7 @@ export default async function FarmerRequestsPage() {
         <section className="section">
           <div className="dashboard-section-head">
             <div>
-              <h2>Offers from drivers</h2>
+              <h2 className="label-caps">Offers from drivers</h2>
               <p className="meta">
                 {incomingOffers.length}{' '}
                 {incomingOffers.length === 1 ? 'offer' : 'offers'} for your
@@ -215,7 +215,7 @@ export default async function FarmerRequestsPage() {
       <section className="section">
         <div className="dashboard-section-head">
           <div>
-            <h2>Requests you sent</h2>
+            <h2 className="label-caps">Requests you sent</h2>
             <p className="meta">
               {sentRequests.length}{' '}
               {sentRequests.length === 1 ? 'request' : 'requests'} sent to truck
@@ -330,6 +330,6 @@ export default async function FarmerRequestsPage() {
           </ul>
         )}
       </section>
-    </>
+    </div>
   )
 }

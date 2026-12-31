@@ -5,6 +5,7 @@ import { FormMessage } from '@/app/components/form-message'
 import { requireProfile } from '@/lib/dashboard'
 import { formatKobo } from '@/lib/format'
 import { getFarmerRequests } from '@/lib/queries/matches'
+import { payoutLabel } from '@/lib/payments/payout'
 import { getPaymentsForMatches } from '@/lib/queries/payments'
 import { getShipmentEventsForMatches } from '@/lib/queries/shipments'
 import {
@@ -13,14 +14,6 @@ import {
 } from '@/lib/shipments/stages'
 
 export const dynamic = 'force-dynamic'
-
-function payoutLabel(payoutStatus: string): string {
-  if (payoutStatus === 'released') return 'Payment released'
-  if (payoutStatus === 'disputed') return 'Under review'
-  if (payoutStatus === 'refunded') return 'Refunded'
-
-  return 'Payment held'
-}
 
 export default async function FarmerShipmentsPage() {
   await requireProfile('farmer')
@@ -63,7 +56,7 @@ export default async function FarmerShipmentsPage() {
   ].filter((error): error is string => Boolean(error))
 
   return (
-    <>
+    <div className="label-caps-scope">
       {errors.length > 0 ? (
         <FormMessage kind="error">{errors.join(' ')}</FormMessage>
       ) : null}
@@ -71,7 +64,7 @@ export default async function FarmerShipmentsPage() {
       <section className="section">
         <div className="dashboard-section-head">
           <div>
-            <h2>Shipments</h2>
+            <h2 className="label-caps">Shipments</h2>
             <p className="meta">
               {shipments.length}{' '}
               {shipments.length === 1 ? 'paid shipment' : 'paid shipments'}
@@ -114,15 +107,15 @@ export default async function FarmerShipmentsPage() {
                         : ''}
                     </p>
                     <p className="meta">
-                      Stage:{' '}
+                      <span className="label-caps">Stage:</span>{' '}
                       <span className="badge badge--stage">
                         {currentStageLabel(events)}
                       </span>
                     </p>
                     <p className="meta">
-                      Payout:{' '}
+                      <span className="label-caps">Payout:</span>{' '}
                       <span className={`badge badge--${payoutStatus}`}>
-                        {payoutLabel(payoutStatus)}
+                        {payoutLabel(payment)}
                       </span>
                     </p>
                   </div>
@@ -141,6 +134,6 @@ export default async function FarmerShipmentsPage() {
           </ul>
         )}
       </section>
-    </>
+    </div>
   )
 }

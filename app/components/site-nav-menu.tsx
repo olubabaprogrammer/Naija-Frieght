@@ -82,34 +82,51 @@ export function SiteNavMenu({ brandHref, items, user }: SiteNavMenuProps) {
   function renderItems(listClassName: string) {
     return (
       <ul className={listClassName}>
-        {items.map((item) => (
-          <li key={item.type === 'logout' ? 'logout' : item.href}>
-            {item.type === 'logout' ? (
-              <form action={logout}>
-                <button
-                  className="site-nav__logout"
-                  type="submit"
+        {items.map((item) => {
+          const isPrimary =
+            item.type === 'link' &&
+            (item.label === 'Sign up' ||
+              item.label === 'Dashboard' ||
+              item.label === 'Admin')
+
+          return (
+            <li key={item.type === 'logout' ? 'logout' : item.href}>
+              {item.type === 'logout' ? (
+                <form action={logout}>
+                  <button
+                    className="site-nav__logout"
+                    type="submit"
+                    onClick={closeMenu}
+                  >
+                    {item.label}
+                  </button>
+                </form>
+              ) : (
+                <Link
+                  className={
+                    isPrimary
+                      ? 'site-nav__link site-nav__link--primary'
+                      : 'site-nav__link'
+                  }
+                  href={item.href}
+                  aria-current={
+                    isActiveNavLink(item.href, pathname) ? 'page' : undefined
+                  }
                   onClick={closeMenu}
                 >
                   {item.label}
-                </button>
-              </form>
-            ) : (
-              <Link
-                className="site-nav__link"
-                href={item.href}
-                aria-current={
-                  isActiveNavLink(item.href, pathname) ? 'page' : undefined
-                }
-                onClick={closeMenu}
-              >
-                {item.label}
-              </Link>
-            )}
-          </li>
-        ))}
+                </Link>
+              )}
+            </li>
+          )
+        })}
       </ul>
     )
+  }
+
+  // The demo and auth pages render their own landing-style navigation instead of this bar.
+  if (pathname === '/demo' || pathname === '/login' || pathname === '/signup') {
+    return null
   }
 
   return (
@@ -120,7 +137,7 @@ export function SiteNavMenu({ brandHref, items, user }: SiteNavMenuProps) {
 
       <div className="site-nav__bar">
         <Link className="site-nav__brand" href={brandHref}>
-          Naija Freight
+          Naija <span className="brand-title-accent">Freight</span>
         </Link>
 
         <button

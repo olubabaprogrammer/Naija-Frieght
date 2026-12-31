@@ -17,8 +17,8 @@ export function ResolveDisputeForm({ matchId }: { matchId: string }) {
 
   const decisionLabel =
     decision === 'refund'
-      ? 'Refund the farmer'
-      : 'Release to truck owner'
+      ? 'Approve the refund to the farmer'
+      : 'Approve the payout to the truck owner'
 
   return (
     <form action={formAction} className="form">
@@ -42,7 +42,7 @@ export function ResolveDisputeForm({ matchId }: { matchId: string }) {
               type="radio"
               value="release"
             />
-            Release to truck owner
+            Approve payout to truck owner
           </label>
 
           <label className="checkbox-option" htmlFor="decision_refund">
@@ -54,7 +54,7 @@ export function ResolveDisputeForm({ matchId }: { matchId: string }) {
               type="radio"
               value="refund"
             />
-            Refund farmer
+            Approve refund to farmer
           </label>
         </div>
       </fieldset>
@@ -80,6 +80,10 @@ export function ResolveDisputeForm({ matchId }: { matchId: string }) {
           <p className="confirm-box__title">Are you sure?</p>
           <p className="meta">
             {decisionLabel}. The note is: “{note.trim()}”
+          </p>
+          <p className="meta">
+            This records the decision only. You still have to send the money
+            yourself.
           </p>
 
           <div className="row-form">
