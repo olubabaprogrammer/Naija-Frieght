@@ -370,6 +370,16 @@ styling.
     deleting one of them silently deleted the payment record as well. The
     migration is safe to run again.
 
+16. `016_notifications.sql` — the SMS queue. Triggers on `matches`,
+    `payments` and `shipment_events` write one row per event to
+    `notifications`, and an hourly job queues a reminder in the last day
+    before an automatic payout. A failure to queue never undoes the booking
+    or the payment. `claim_notifications()` (service role only) hands out the
+    waiting rows: 3 tries at most, 10 minutes apart, nothing older than a
+    day. The texts are in `lib/notifications/messages.ts`, Termii is in
+    `lib/notifications/termii.ts`, and the setup is in
+    `docs/sms-notifications.md`. The migration is safe to run again.
+
 ## Conventions
 
 - **Server Actions** for every write (`lib/actions/*`), called from client

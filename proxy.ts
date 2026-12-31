@@ -10,8 +10,13 @@ const PUBLIC_ROUTES = ['/login', '/signup']
 
 // The Paystack webhook is called by Paystack, not by a signed-in user, so it
 // has to be reachable without a session. It checks the signature of every
-// event itself.
-const PUBLIC_API_ROUTES = ['/api/paystack/webhook', '/api/landing-session']
+// event itself. The notifications route is called by a scheduler and checks
+// its own secret.
+const PUBLIC_API_ROUTES = [
+  '/api/paystack/webhook',
+  '/api/landing-session',
+  '/api/notifications/send',
+]
 
 // The payment callback is reached from Paystack. It has to work without a
 // session, but a signed-in farmer is not sent away from it either, so it is

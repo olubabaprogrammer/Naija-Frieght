@@ -2,6 +2,7 @@
 
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
+import { sendNotificationsAfterResponse } from '@/lib/notifications/send'
 import { markPaid } from '@/lib/payments/ledger'
 import { verifyWebhookSignature } from '@/lib/payments/paystack'
 import { matchIdFromTransaction } from '@/lib/payments/reference'
@@ -200,6 +201,8 @@ export async function POST(request: Request) {
           { status: 500 },
         )
       }
+
+      sendNotificationsAfterResponse()
 
       // A retry would not help here: somebody has to refund the second charge.
       if (result.duplicateCharge) {

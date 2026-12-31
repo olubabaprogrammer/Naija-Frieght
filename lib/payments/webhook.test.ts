@@ -18,6 +18,10 @@ vi.mock('@/lib/payments/ledger', () => ({
   markPaid: mocks.markPaid,
 }))
 
+vi.mock('@/lib/notifications/send', () => ({
+  sendNotificationsAfterResponse: vi.fn(),
+}))
+
 vi.mock('@/lib/supabase/admin', () => ({
   getAdminClient: mocks.getAdminClient,
 }))

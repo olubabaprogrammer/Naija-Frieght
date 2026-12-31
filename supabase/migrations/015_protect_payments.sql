@@ -11,3 +11,4 @@
 alter table public.payments drop constraint if exists payments_match_id_fkey;
 alter table public.payments add constraint payments_match_id_fkey
   foreign key (match_id) references public.matches (id) on delete restrict;
+  

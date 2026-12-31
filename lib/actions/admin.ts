@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import type { ActionState } from '@/lib/auth/types'
 import { databaseErrorMessage } from '@/lib/actions/helpers'
 import { requireAdmin } from '@/lib/admin/access'
+import { sendNotificationsAfterResponse } from '@/lib/notifications/send'
 import { createClient } from '@/lib/supabase/server'
 
 // An admin resolves a disputed payment: the money is released to the truck
@@ -51,6 +52,7 @@ export async function resolveDispute(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidatePath('/admin')
   revalidatePath('/admin/shipments')
   revalidatePath(`/admin/shipments/${matchId}`)

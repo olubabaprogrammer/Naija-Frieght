@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { FormMessage } from '@/app/components/form-message'
 import { getCurrentProfile } from '@/lib/auth/session'
+import { sendNotificationsAfterResponse } from '@/lib/notifications/send'
 import { markPaid } from '@/lib/payments/ledger'
 import { verifyTransaction } from '@/lib/payments/paystack'
 
@@ -79,6 +80,8 @@ export default async function PaymentCallbackPage({
             'This load had already been paid for, so you have been charged twice. Please contact us with the reference below so the second charge can be refunded.',
         }
       } else if (result.ok) {
+        sendNotificationsAfterResponse()
+
         outcome = {
           ok: true,
           title: 'Payment received',

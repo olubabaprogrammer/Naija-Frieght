@@ -11,6 +11,7 @@ import {
   parseOptionalNumberInRange,
 } from '@/lib/forms/number-props'
 import { requireProfile } from '@/lib/dashboard'
+import { sendNotificationsAfterResponse } from '@/lib/notifications/send'
 import { quoteForLoad, type MatchQuote } from '@/lib/pricing/quote'
 import { createClient } from '@/lib/supabase/server'
 
@@ -127,6 +128,7 @@ export async function requestMatch(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidatePath('/farmer')
   revalidatePath('/farmer/requests')
   revalidatePath(`/farmer/loads/${loadId}`)
@@ -245,6 +247,7 @@ export async function acceptMatch(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidatePath('/truck-owner')
   revalidatePath('/truck-owner/requests')
   revalidatePath('/truck-owner/trips')
@@ -279,6 +282,7 @@ export async function declineMatch(
     }
   }
 
+  sendNotificationsAfterResponse()
   revalidatePath('/truck-owner')
   revalidatePath('/truck-owner/requests')
   revalidatePath('/truck-owner/trips')
